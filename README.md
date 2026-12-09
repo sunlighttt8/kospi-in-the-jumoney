@@ -2,7 +2,7 @@
 
 경제 기사를 읽고 가상 회사 10곳(중등·고등은 ETF·채권·레버리지도)에 투자하는 수업용 모의투자 게임입니다. 선생님이 **내 게임** 목록에서 새 게임을 만들면 채널 번호, 입장 QR, 숫자 6자리 입장 코드가 나오고, 학생은 앱 설치 없이 휴대폰으로 QR을 찍거나 코드를 넣어 들어옵니다. 4라운드 동안 기사를 읽고 주문하고, 주문이 마감되면 한 달 치 주가가 약 10초 동안 실제 장처럼 움직인 뒤 순위가 갈립니다.
 
-[사이트 열기 — juspi.netlify.app](https://juspi.netlify.app/) · [GitHub Pages 주소](https://sunlighttt8.github.io/kospi-in-the-class/) · [변경 내역](CHANGELOG.md) · [v5 인계 문서](docs/HANDOFF_v5.md)
+[사이트 열기](https://sunlighttt8.github.io/kospi-in-the-jumoney/#/) · [변경 내역](CHANGELOG.md) · [v5 인계 문서](docs/HANDOFF_v5.md)
 
 ## 무엇을 할 수 있나
 
@@ -38,7 +38,7 @@
 
 ## 파일 구조
 
-빌드 단계가 없는 정적 사이트입니다. Netlify(https://juspi.netlify.app)와 GitHub Pages가 같은 파일을 그대로 서비스합니다.
+빌드 단계가 없는 정적 사이트입니다. GitHub Pages가 `main` 브랜치의 파일을 서비스합니다.
 
 | 파일 | 역할 |
 | --- | --- |
@@ -94,7 +94,7 @@ cd tests && npm install && npm run unit  # 시장·정산 단위 테스트
 
 `git pull --ff-only` → 수정 → 점검·테스트 → commit → `git push origin main` → GitHub Pages 배포 완료 확인 → `node scripts/check.mjs --live`. 수업 중에는 배포하지 마세요.
 
-새 주소(https://juspi.netlify.app, Netlify 프로젝트 `juspi`)는 GitHub과 자동으로 이어져 있지 않습니다. main에 올린 뒤 같은 파일(`index.html` · `assets/`)을 Netlify에도 배포해 주세요(Netlify 연결 도구의 deploy-site 또는 Netlify CLI). 두 주소는 기기마다 따로 저장(내 게임 목록 · 이어하기)하므로 한 수업은 한 주소로 진행하세요. 열려 있던 화면은 새 버전과 섞이지 않도록 새로고침이 필요합니다.
+수업 안내문이나 즐겨찾기에는 [새 GitHub Pages 주소](https://sunlighttt8.github.io/kospi-in-the-jumoney/#/)를 사용하세요. 열려 있던 화면에 새 버전을 적용하려면 새로고침이 필요합니다.
 
 ## 알려진 한계
 

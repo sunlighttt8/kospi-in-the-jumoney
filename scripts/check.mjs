@@ -54,7 +54,7 @@ const result = { version: ver, assets: assets.length, levels: report.map(l => l.
   scope: 'Static checks only. Gameplay is covered by tests/ (unit + local-backend E2E).' };
 
 if (process.argv.includes('--live')) {
-  const base = 'https://sunlighttt8.github.io/kospi-in-the-class/';
+  const base = 'https://sunlighttt8.github.io/kospi-in-the-jumoney/';
   const norm = s => s.replace(/\r\n/g, '\n').trimEnd();
   const files = ['index.html', ...assets.map(a => a.path)];
   const hashes = {};
