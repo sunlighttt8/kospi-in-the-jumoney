@@ -1,15 +1,18 @@
 /* =============================================================================
    코스피 인더 주머니 — 신문 삽화 (픽셀 도트)
-   · 학생 아바타·마스코트와 같은 도트 스타일: 밤색 테두리 + 차분한 하늘·풀·살구·크림 팔레트
+   · 학생 아바타·마스코트와 같은 도트 스타일: 밤색 테두리 + 맑은 하늘·풀·살구·모래 팔레트
+   · v6.3: 하늘은 평평하게(지평선 쪽만 한 단 밝게), 땅은 가지런한 무늬(모래 조약돌 · 풀포기 · 마루 널),
+     뒤 동그라미는 연한 살구, 환율 · 백신 장면은 새로 그림
    · 80×50 칸 격자(한 칸 = 4단위, 320×200 viewBox). 같은 색이 이어지는 칸은 한 줄로 묶어 그립니다.
    · 장면마다 학생 아바타와 같은 동물 친구가 한 마리씩 등장합니다.
    · 기사 분야(sec)와 제목 낱말로 장면을 고릅니다(keyFor). API는 예전과 같아요: svg · keyFor · icon · mount
    ============================================================================= */
 const ILLUST = (() => {
   const W = 80, H = 50, U = 4;
-  /* 따뜻한 종이(#FAF9F6) 위에 어울리게: 테두리는 캥거루와 같은 짙은 밤색, 하늘·풀·살구는 한 톤 차분하게 */
+  /* 버터 크림 종이(#FFF7E6) 위에: 테두리는 캥거루·종목 아이콘과 같은 밤색(#3E2116), 하늘은 맑은 하늘색
+     t 모래땅 · h 뒤 동그라미(연한 살구) */
   const PAL = {
-    o: '#46281F', k: '#DDE9EA', K: '#C6DEE2', w: '#FFFFFF', c: '#FFF7EC', C: '#EFE0C6', d: '#DCC49E',
+    o: '#3E2116', k: '#CDEAF6', K: '#E3F4FA', t: '#F9E6C2', T: '#EDCD9A', h: '#FFE0C4', w: '#FFFFFF', c: '#FFF7EC', C: '#EFE0C6', d: '#DCC49E',
     m: '#79B58C', M: '#5A9A72', l: '#E6F1E3', L: '#B1D5B0', a: '#F4B79C', A: '#DD8462', y: '#F2C45C', Y: '#C99A36',
     r: '#D9574D', R: '#AE4038', b: '#5C89C9', B: '#3F67A6', s: '#B6D7E2', g: '#E0DBD2', G: '#A49D92', D: '#6E665C',
     n: '#C68B52', N: '#8A5A33', v: '#9579CF', V: '#6E56A8', P: '#F2A8B5', e: '#3E3631',
@@ -59,27 +62,41 @@ const ILLUST = (() => {
   }
 
   /* ---------- 배경 ---------- */
+  /* 하늘: 무늬 없이 평평하게, 지평선 바로 위 네 줄만 한 단 밝게 */
   function sky(horizon = 40) {
     const g = grid('k');
-    for (let y = horizon - 7; y < horizon; y++) for (let x = 0; x < W; x++) if (y >= horizon - 4 || (x + y) % 2 === 0) set(g, x, y, 'K');
+    fill(g, 0, horizon - 4, W, 4, 'K');
     return g;
   }
-  function ground(g, y, c = 'c', spot = 'C') {
+  /* 땅 무늬: 흩뿌린 점 대신 가지런하게 — 모래는 엇갈린 조약돌(2칸 + 위 빛 1칸), 풀밭은 ʌ 풀포기, 실내는 마루 널 */
+  function ground(g, y, c = 't', p = 'T') {
     fill(g, 0, y, W, H - y, c); fill(g, 0, y, W, 1, 'o');
-    for (let j = y + 2; j < H; j++) for (let x = 0; x < W; x++) if ((x * 7 + j * 5) % 13 === 0) set(g, x, j, spot);
+    for (let j = y + 3, row = 0; j < H; j += 3, row++) {
+      for (let x = 3 + (row % 2) * 7; x < W - 1; x += 14) { set(g, x, j, p); set(g, x + 1, j, p); if (c === 't') set(g, x + 1, j - 1, 'c'); }
+    }
   }
-  function grass(g, y) {
-    fill(g, 0, y, W, H - y, 'L'); fill(g, 0, y, W, 1, 'o');
-    for (let j = y + 1; j < H; j++) for (let x = 0; x < W; x++) if ((x * 5 + j * 3) % 11 === 0) set(g, x, j, 'M');
+  /* 풀포기 ʌ: 풀색(L) 칸 위에만 찍어요 (언덕 · 풀밭) */
+  function tufts(g, x0, y0, x1, y1, step = 12) {
+    for (let j = y0 + 2, row = 0; j < y1; j += 4, row++)
+      for (let x = x0 + 3 + (row % 2) * (step / 2); x < x1 - 2; x += step)
+        if (get(g, x, j) === 'L' && get(g, x + 2, j) === 'L' && get(g, x + 1, j - 1) === 'L') { set(g, x, j, 'M'); set(g, x + 2, j, 'M'); set(g, x + 1, j - 1, 'M'); }
   }
+  function grass(g, y) { fill(g, 0, y, W, H - y, 'L'); fill(g, 0, y, W, 1, 'o'); fill(g, 0, y + 1, W, 1, 'l'); tufts(g, 0, y + 2, W, H); }
   function sun(g, cx, cy, r = 5) {
     [[0, -1], [0, 1], [-1, 0], [1, 0], [-.72, -.72], [.72, -.72], [-.72, .72], [.72, .72]].forEach(([dx, dy]) => { for (let t = r + 2; t <= r + 3; t++) set(g, cx + dx * t, cy + dy * t, 'y'); });
     disc(g, cx, cy, r, 'y', 'Y');
   }
   const CLOUD = ['.....gggg.........', '...ggwwwwgg.ggg...', '..gwwwwwwwwgwwwg..', '.gwwwwwwwwwwwwwwg.', 'gwwwwwwwwwwwwwwwwg', '.gggggggggggggggg.'];
   const cloud = (g, x, y) => stamp(g, x, y, CLOUD);
-  const backdrop = (g, cx, cy, r, c = 'a') => disc(g, cx, cy, r, c, null);
-  function floor(g, y) { fill(g, 0, y, W, H - y, 'C'); fill(g, 0, y, W, 1, 'o'); for (let x = 0; x < W; x += 2) set(g, x, y + 2, 'd'); }
+  const backdrop = (g, cx, cy, r, c = 'h') => disc(g, cx, cy, r, c, null);
+  /* 실내 바닥: 마루 널(3줄 널 + 1줄 이음매), 널마다 세로 이음매를 엇갈리게 */
+  function floor(g, y) {
+    fill(g, 0, y, W, H - y, 'C'); fill(g, 0, y, W, 1, 'o');
+    for (let top = y + 1, row = 0; top < H; top += 4, row++) {
+      if (top + 3 < H) fill(g, 0, top + 3, W, 1, 'd');
+      for (let x = 7 + (row % 2) * 11; x < W; x += 22) fill(g, x, top, 1, Math.min(3, H - top), 'd');
+    }
+  }
   const sparkle = (g, x, y, c = 'w') => { set(g, x, y, c); set(g, x - 1, y, c); set(g, x + 1, y, c); set(g, x, y - 1, c); set(g, x, y + 1, c); };
 
   /* ---------- 작은 물건 ---------- */
@@ -88,9 +105,35 @@ const ILLUST = (() => {
     fill(g, x + 2, y + 1, 1, 3, hi); fill(g, x + 2, y + 5, 1, 3, hi); fill(g, x + 2, y + 9, 1, 3, hi);
     recolor(g, x + 7, y + 1, 3, 11, c, 'R');
   }
-  function coin(g, cx, cy, r, mark) {
-    disc(g, cx, cy, r, 'y', 'o'); disc(g, cx, cy, r - 2, 'y', 'Y');
-    if (mark) stamp(g, cx - 2, cy - 3, mark);
+  /* 동전: 아래 두께(테) + 안쪽 테두리 + 표시. f 바탕색 · e 진한 색 */
+  function coin(g, cx, cy, r, mark, f = 'y', e = 'Y') {
+    disc(g, cx, cy + 2, r, e, 'o');
+    disc(g, cx, cy, r, f, 'o'); disc(g, cx, cy, r - 2, f, e);
+    if (mark) stamp(g, cx - 2, cy - 3, mark, { Y: e });
+    set(g, cx - r + 3, cy - r + 4, 'w'); set(g, cx - r + 4, cy - r + 3, 'w');
+  }
+  /* 굵은 가로 화살표(테두리 있음): 꼬리 x0 → 머리 끝 x1 (x1 < x0 이면 왼쪽) */
+  function harrow(g, x0, x1, cy, c, half = 1.5, head = 4) {
+    const dir = x1 > x0 ? 1 : -1, neck = x1 - dir * head;
+    poly(g, [[x0, cy - half], [neck, cy - half], [neck, cy - head], [x1, cy], [neck, cy + head], [neck, cy + half], [x0, cy + half]], c);
+  }
+  const PLANE = [
+    '.oo.............',
+    '.owo............',
+    '.owwo..ooooooo..',
+    '.owwwoowwwwwwwoo.',
+    '.owwwwwwbwbwbwwwo',
+    '..oowwwwwwwwwwwo.',
+    '....ooowwwwoooo..',
+    '......owwo.......',
+    '.......oo........'];
+  /* 45도로 누운 상자: u = x + y (가로지름), v = x − y (길이 방향). 도트 대각선이 한 칸씩 깔끔하게 이어져요 */
+  function obox(g, cu, hw, v0, v1, f, e = 'o') {
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+      const u = x + y, v = x - y;
+      if (u < cu - hw || u > cu + hw || v < v0 || v > v1) continue;
+      set(g, x, y, e && (u <= cu - hw + 0 || u >= cu + hw || v <= v0 || v >= v1) ? e : f);
+    }
   }
   const WON = ['Y...Y', 'Y.Y.Y', 'YYYYY', 'Y.Y.Y', 'YYYYY', '.Y.Y.', '.Y.Y.'];
   const DOLLAR = ['..Y..', '.YYYY', 'Y.Y..', '.YYY.', '..Y.Y', 'YYYY.', '..Y..'];
@@ -104,59 +147,6 @@ const ILLUST = (() => {
   function waves(g, y) { fill(g, 0, y, W, H - y, 's'); fill(g, 0, y, W, 1, 'o'); for (let j = y + 2; j < H; j += 3) for (let x = (j % 6); x < W; x += 6) { set(g, x, j, 'b'); set(g, x + 1, j, 'b'); set(g, x + 2, j - 1, 'w'); } }
 
   /* ---------- 장면 ---------- */
-  /* 백신 장면 바탕 (80×50, 글자 = 팔레트 PAL) — v6.2 도트 작업실 */
-  const VACCINE = [
-    'kkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkk',
-    'kkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkk',
-    'kkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkk',
-    'kkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkllllllllkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkk',
-    'kkkkkkkkkkkkkkkkkkkkkkkkkkkkkllllllllllllllkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkk',
-    'kkkkkkkkkkkkkkkkkkkkkkkkkkkllllllllllllllllDlkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkk',
-    'kkkkkkkkkkkkkkkkkkkkkkkkklllllllllllllllllDlGolkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkk',
-    'kkkkkkkkkkkkkkkkkkkkkkkklllllllllllllllllDlGoollkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkk',
-    'kkkkkkkkkkkkkkkkkkkkkkkllllllllllllllllDDlGoollllkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkk',
-    'kkkkkkkkkkkkkkkkkkkkkklllllllllllollllDlGGoollllllkkkkkkkkkkkkkookkkkkkkkkkkkkkk',
-    'kkkkkkkkkkkkkkkkkkkkklllllllllllowollDloooollllllllkkkkkkkkkooommoookkkkkkkkkkkk',
-    'kkkkkkkkkkkkkkkkkkkkkllllllllllowwwoDloolllllllllllkkkkkkooommmmmmmmoookkkkkkkkk',
-    'kkkkkkkkkkkkkkkkkkkkllllllllllowwwwwoGolllllllllllllkkkkommmmmmmmmmmmmmokkkkkkkk',
-    'kkkkkkkkkkkkkkkkkkkklllllllloowwwwwwwoolllllllllllllkkkkommmmmmmmmmmmmmokkkkkkkk',
-    'kkkkkkkkkkkkkkkkkkkllllllllowwwwwwwwwoollllllllllllllkkkommmmmmmmmwmmmmokkkkkkkk',
-    'kkkkkkkkkkkkkkkkkkklllllllowwowwwwwwooollllllllllllllkkkommmmmmmmwwmmmmokkkkkkkk',
-    'kkkkkkkkkkkkkkkkkkkllllllowwosowwwwooolllllllllllllllkkkommmwmmmwwmmmmmokkkkkkkk',
-    'kkkkkkkkkkkkkkkkkkllllloowwosssowoooolllllllllllllllllkkommmwwmwwmmmmmmokkkkkkkk',
-    'kkkkkkkkkkkkkkkkkkllllowwwosssssooolllllllllooooooooolkkommmmwwwmmmmmmmokkkkkkkk',
-    'kkkkkkkkkkkkkkkkkklllowwwosssssssollllllllllobbbbbbbolkkommmmmwmmmmmmmmokkkkkkkk',
-    'kkkkkkkkkkkkkkkkkkllowwwossssssssollllllllllobbbbbbbolkkkommmmmmmmmmmmokkkkkkkkk',
-    'kkkkkkkkkkkkkkkkkklowwoossssssssoollllllllllooooooooolkkkkommmmmmmmmmokkkkkkkkkk',
-    'kkkkkkkkkkkkkkkkkoowwosssssssssooollllllllllooooooooolkkkkkommmmmmmmokkkkkkkkkkk',
-    'kkkkkkkkkkkkkkkkowwwosssssssssooolllllllllllowwwwwwwolkkkkkkommmmmmokkkkkkkkkkkk',
-    'kkkkkkkkkkkkkkkowwwosssssssssooollllllllllllowwwwwwwolkkkkkkkommmmokkkkkkkkkkkkk',
-    'kkkkkkkkkkkkkkowwwossssssssooollllllllllllllowwwwwwwokkkkkkkkkommokkkkkkkkkkkkkk',
-    'kkkkkkkkkkkkoowwwossssssssooolllllllllllllllowwwwwwwokkkkkkkkkkookkkkkkkkkkkkkkk',
-    'kkkkkkkkkkkowwwwossssssssooollllllllllllllllowwwwwwwokkkkkkkkkkkkkkkkkkkkkkkkkkk',
-    'kkkkkkkkkkowwwwwwossssssooolllllllllllllllllosssssssokkkkkkkkkkkkkkkkkkkkkkkkkkk',
-    'kkkkkkkkoowwwwwwwwossssooollllllllllllllllllosssssssokkkkkkkkkkkkkkkkkkkkkkkkkkk',
-    'kkkkkkkogowwwwwwwooossooolllllllllllllllllllosssssssokkkkkkkkkkkkkkkkkkkkkkkkkkk',
-    'kkkkkkogggowwwwwooooooolllllllllllllllllllllosssssssokkkkkkkkkkkkkkkkkkkkkkkkkkk',
-    'kkkkkogggggowwwoookkoollllllllllllllllllllllosssssssokkkkkkkkkkkkkkkkkkkkkkkkkkk',
-    'kkkkogggggggowoookkkkkklllllllllllllllllllllosssssssokkkkkkkkkkkkkkkkkkkkkkkkkkk',
-    'kkkkogggggggooookkkkkkkkllllllllllllllllllllosssssssokkkkkkkkkkkkkkkkkkkkkkkkkkk',
-    'kkkkkogggggooookkkkkkkkkklllllllllllllllllllosssssssokkkkkkkkkkkkkkkkkkkkkkkkkkk',
-    'KkKkKkogggooKkKkKkKkKkKkKkKllllllllllllllllloooooooookKkKkKkKkKkKkKkKkKkKkKkKkKk',
-    'kKkKkKoogooKkKkKkKkKkKkKkKkKkllllllllllllllKkKkKkKkKkKkKkKkKkKkKkKkKkKkKkKkKkKkK',
-    'KkKkKoKkooKkKkKkKkKkKkKkKkKkKkKkllllllllKkKkKkKkKkKkKkKkKkKkKkKkKkKkKkKkKkKkKkKk',
-    'KKKKoKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKK',
-    'KKKoKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKK',
-    'KKoKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKK',
-    'KKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKK',
-    'oooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooo',
-    'CCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCC',
-    'dCdCdCdCdCdCdCdCdCdCdCdCdCdCdCdCdCdCdCdCdCdCdCdCdCdCdCdCdCdCdCdCdCdCdCdCdCdCdCdC',
-    'CCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCC',
-    'CCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCC',
-    'CCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCC',
-    'CCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCC',
-  ];
   const SCENES = {
     oil: () => {
       const g = sky(40); sun(g, 66, 9, 5); cloud(g, 26, 4); ground(g, 40);
@@ -236,7 +226,7 @@ const ILLUST = (() => {
     },
     car: () => {
       const g = sky(34); cloud(g, 6, 5); sun(g, 66, 8, 4);
-      ellipse(g, 14, 36, 22, 9, 'L'); ellipse(g, 60, 37, 26, 10, 'L');
+      ellipse(g, 14, 36, 22, 9, 'L'); ellipse(g, 60, 37, 26, 10, 'L'); tufts(g, 0, 27, W, 34, 10);
       fill(g, 0, 34, W, 16, 'D'); fill(g, 0, 34, W, 1, 'o'); fill(g, 0, 44, W, 1, 'G'); for (let x = 2; x < W; x += 10) fill(g, x, 39, 5, 1, 'w');
       poly(g, [[16, 22], [22, 15], [42, 15], [50, 22]], 'k'); fill(g, 32, 15, 1, 8, 'o');
       box(g, 10, 22, 48, 11, 'b'); fill(g, 11, 23, 46, 2, 's'); fill(g, 54, 25, 3, 2, 'y'); fill(g, 11, 26, 2, 2, 'r'); fill(g, 30, 27, 6, 1, 'B');
@@ -284,13 +274,15 @@ const ILLUST = (() => {
       face(g, 64, 27, 'owl');
       return g;
     },
+    /* 환율: 원화 동전 ⇄ 달러 동전, 하늘엔 비행기(해외여행 · 환전), 가운데 코알라 */
     fx: () => {
-      const g = sky(42); disc(g, 40, 22, 15, 's'); for (let y = 9; y < 37; y++) for (let x = 25; x < 56; x++) if (get(g, x, y) === 's' && ((x * 3 + y * 5) % 17 < 5 || (x > 30 && x < 38 && y > 14 && y < 24) || (x > 43 && x < 50 && y > 24 && y < 31))) set(g, x, y, 'L');
-      floor(g, 42);
-      coin(g, 17, 24, 9, WON); coin(g, 63, 24, 9, DOLLAR);
-      line(g, 28, 14, 52, 14, 'o'); stamp(g, 50, 12, ['o..', 'oo.', 'ooo', 'oo.', 'o..']);
-      line(g, 28, 34, 52, 34, 'o'); stamp(g, 27, 32, ['..o', '.oo', 'ooo', '.oo', '..o']);
-      face(g, 33, 28, 'koala');
+      const g = sky(40); cloud(g, 1, 5); cloud(g, 62, 4); ground(g, 40);
+      backdrop(g, 40, 19, 13);
+      stamp(g, 32, 2, PLANE);
+      coin(g, 24, 20, 8, WON, 'a', 'A'); coin(g, 56, 20, 8, DOLLAR);
+      harrow(g, 35, 45, 14, 'A'); harrow(g, 45, 35, 22, 'm');
+      sparkle(g, 14, 9); sparkle(g, 67, 10, 'y'); sparkle(g, 11, 31, 'y'); sparkle(g, 70, 30);
+      face(g, 34, 27, 'koala');
       return g;
     },
     trade: () => {
@@ -327,9 +319,30 @@ const ILLUST = (() => {
       face(g, 63, 30, 'bear');
       return g;
     },
-    vaccine: () => {  // v6.2 도트 작업실에서 고친 그림: 바탕 격자 + 고양이 얼굴
-      const g = VACCINE.map(r => [...r]);
-      face(g, 59, 30, 'cat');
+    /* 백신: 45도 주사기(바늘이 방패 쪽) · 약병 · 면역 방패(체크) · 고양이와 하트, 연한 민트 뒤 동그라미 */
+    vaccine: () => {
+      const g = sky(43); backdrop(g, 40, 22, 19, 'l'); floor(g, 43);
+      const U0 = 55;                                   // 주사기 축: x + y = 55
+      obox(g, U0, 5, -27, -25, 'G');                   // 누르개 머리
+      obox(g, U0, 1, -24, -15, 'g');                   // 누르개 막대
+      obox(g, U0, 7, -14, -12, 'g');                   // 손잡이 날개
+      obox(g, U0, 5, -11, 19, 'w');                    // 몸통(유리)
+      obox(g, U0, 3, 1, 18, 's', null);                // 약
+      obox(g, U0, 3, -1, 0, 'e', null);                // 고무 마개
+      for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const u = x + y, v = x - y; if (u === U0 - 3 && v > -9 && v < 18 && (v + 9) % 4 === 0) set(g, x, y, 'G'); }   // 눈금
+      obox(g, U0, 2, 20, 23, 'g');                     // 바늘 꽂는 곳
+      for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (x + y === U0 + 1 && x - y >= 24 && x - y <= 36) set(g, x, y, 'D');   // 바늘
+      // 약병 (왼쪽 위)
+      box(g, 19, 5, 9, 4, 'P'); fill(g, 20, 6, 7, 1, 'w'); box(g, 20, 8, 7, 3, 'g'); box(g, 18, 10, 11, 12, 'w');
+      fill(g, 19, 15, 9, 6, 's'); fill(g, 19, 14, 9, 1, 'b'); fill(g, 20, 11, 1, 3, 'k'); fill(g, 21, 17, 5, 2, 'w');
+      // 면역 방패 + 체크 (오른쪽 위)
+      poly(g, [[50, 4], [64, 4], [64, 12], [57, 20], [50, 12]], 'm');
+      recolor(g, 57, 5, 7, 15, 'm', 'M');
+      [[53, 11], [54, 12], [55, 13], [56, 12], [57, 11], [58, 10], [59, 9], [60, 8]].forEach(([x, y]) => { set(g, x, y, 'w'); set(g, x, y + 1, 'w'); });
+      sparkle(g, 46, 4); sparkle(g, 68, 15); sparkle(g, 13, 26, 'w'); sparkle(g, 34, 6, 'y');
+      // 고양이와 하트 (오른쪽 아래)
+      stamp(g, 43, 24, ['.rr.rr.', 'rrrrrrr', 'rwrrrrr', '.rrrrr.', '..rrr..', '...r...'], { w: 'P' });
+      face(g, 51, 30, 'cat');
       return g;
     },
     market: () => {

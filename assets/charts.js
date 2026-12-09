@@ -155,7 +155,7 @@ const CHARTS = (() => {
         let bx = cx + 12 + bw > w - right ? cx - 12 - bw : cx + 12; bx = Math.max(4, Math.min(w - right - bw, bx));
         ctx.fillStyle = alpha(T.surface, .96); ctx.strokeStyle = T.line; ctx.lineWidth = 1; roundRect(ctx, bx, by, bw, bh, 9); ctx.fill(); ctx.stroke();
         lines.forEach((l, j) => {
-          ctx.textAlign = 'left'; ctx.textBaseline = 'middle'; ctx.font = j === 0 ? `800 13px ${T.font}` : `600 11.5px ${T.font}`; ctx.fillStyle = j === 0 ? T.ink : T.ink2; ctx.fillText(l[0], bx + 10, by + 14 + j * 18);
+          ctx.textAlign = 'left'; ctx.textBaseline = 'middle'; ctx.font = j === 0 ? `800 13px ${T.font}` : `600 12px ${T.font}`; ctx.fillStyle = j === 0 ? T.ink : T.ink2; ctx.fillText(l[0], bx + 10, by + 14 + j * 18);
           if (l[1]) { ctx.textAlign = 'right'; ctx.fillStyle = j === 0 ? (chg >= 0 ? T.up : T.down) : T.ink3; ctx.fillText(l[1], bx + bw - 10, by + 14 + j * 18); }
         });
       }

@@ -37,17 +37,25 @@ async function clickAct(c, act, arg) {
 async function answer(c, label) { await c.p.locator('[data-ask]', { hasText: label }).first().click(); }
 async function closeOverlays(c) {
   for (let i = 0; i < 4 && await c.p.locator('.overlay').count(); i++) {
-    // 라운드 시작 뉴스 팝업에는 닫기 버튼이 없고 [뉴스 자세히 보기]만 있음
+    // 라운드 시작 뉴스 팝업: [뉴스 자세히 보기](뉴스 탭으로) 또는 오른쪽 위 닫기(X)
     if (await c.p.locator('.nl-modal').count()) await c.p.locator('.nl-modal [data-act="newsletterRead"]').click({ timeout: 3000 }).catch(() => {});
     else await c.p.locator('.overlay [data-act="closeOverlay"]').first().click({ timeout: 3000 }).catch(() => {});
     await c.p.waitForTimeout(200);
   }
 }
-// 새 라운드 뉴스레터 팝업: 라운드마다 한 번 뜸
-async function dismissNews(c) {
+// 새 라운드 뉴스레터 팝업: 라운드마다 한 번 뜸. 오른쪽 위 닫기(X)는 팝업만 닫고 보던 탭은 그대로(v6.3)
+async function dismissNews(c, viaX = false) {
   await c.p.waitForSelector('.nl-modal', { timeout: 5000 }).catch(() => {});
   if (await c.p.locator('.nl-modal').count()) {
-    if (await c.p.locator('.nl-modal [data-act="closeOverlay"]').count()) throw new Error(`${c.name}: 뉴스 팝업에 닫기 버튼이 있으면 안 됨`);
+    if (!(await c.p.locator('.nl-modal [data-act="newsletterClose"]').count())) throw new Error(`${c.name}: 뉴스 팝업 오른쪽 위에 닫기(X) 버튼이 있어야 함`);
+    if (viaX) {
+      const tab = await c.p.evaluate(() => S.tab);
+      await c.p.locator('.nl-modal [data-act="newsletterClose"]').click();
+      await c.p.waitForFunction(() => !document.querySelector('.nl-modal'), null, { timeout: 3000 });
+      const after = await c.p.evaluate(() => S.tab);
+      if (after !== tab) throw new Error(`${c.name}: 닫기(X)가 탭을 ${tab} → ${after}로 바꿈`);
+      return;
+    }
     await c.p.locator('.nl-modal [data-act="newsletterRead"]').click();
   }
   await c.p.waitForFunction(() => !document.querySelector('.nl-modal'), null, { timeout: 3000 });
@@ -217,17 +225,25 @@ try {
   await shot(host, '14-host-results');
   await A.p.waitForSelector('.big-result .v', { timeout: 20000 }); await A.p.waitForFunction(() => !document.getElementById('srp'), null, { timeout: 20000 });
   await shot(A, '15-student-result', true);
+  // 결과 화면: 내 손익 카드 바로 아래에 크게 움직이는 ‘다음 라운드 대기 중’ 카드(v6.3)
+  assert.equal(await A.p.locator('.next-wait h2', { hasText: '다음 라운드 대기 중' }).count(), 1, 'big waiting card under the result');
+  await A.p.locator('.next-wait').scrollIntoViewIfNeeded(); await A.p.waitForTimeout(300);
+  await shot(A, '15c-student-next-wait');
 
   /* ---------- 2라운드: 보유 이어짐 + 속보 뒤 주문 고치기 + 진행자 마감 때 담아 둔 주문 자동 접수 ---------- */
   await clickAct(host, 'hostNext');
   await waitStage(host, 'round', 2);
-  for (const c of [A, B, C]) { await waitStage(c, 'round', 2); await dismissNews(c); }
+  for (const c of [A, B, C]) { await waitStage(c, 'round', 2); await dismissNews(c, c === B); }
   const aHold = await st(A, () => ({ ...S.holdings }));
   assert.ok(aHold.tech > 0 && aHold.elec > 0, 'A carries tech+elec into round 2');
   await clickAct(A, 'tab', 'market'); await A.p.waitForTimeout(300);
   assert.ok(await A.p.locator('.my-stocks .mrow').count() >= 2, 'held stocks are listed at the top of the market tab');
   assert.ok(await A.p.locator('.srow.held').count() >= 1, 'held rows are highlighted');
   await order(A, 'tech', 'sell', 50);
+  // 이번 라운드에 담은 주문은 줄 전체가 하이라이트(매도 = 파랑), 내 종목 줄도 같이
+  assert.equal(await A.p.locator('.srow.o-sell[data-arg="tech"]').count(), 1, 'sell order row is highlighted in the list');
+  assert.equal(await A.p.locator('.mrow.o-sell[data-arg="tech"]').count(), 1, 'sell order row is highlighted in my stocks');
+  assert.equal(await A.p.locator('.srow.o-buy[data-arg="tech"]').count(), 0, 'no buy highlight on a sell order');
   if (PRODUCTS) {
     assert.ok(await A.p.locator('.mgroup [data-arg="etf"]').count(), 'ETF group is shown to students');
     await order(A, 'etf', 'buy', 50);
@@ -269,6 +285,12 @@ try {
     await A.p.locator('.breaking-modal [data-act="editOrders"]').click();
     await host.p.locator('.breaking-modal [data-act="closeOverlay"]').click();
     for (const c of [B, C]) { await c.p.waitForSelector('.breaking-modal', { timeout: 10000 }); await c.p.locator('.breaking-modal [data-act="closeOverlay"]').click(); }
+    // 속보를 본 뒤 뉴스 탭: 속보 기사가 맨 위에 붉은 판으로 (v6.3)
+    await clickAct(C, 'tab', 'news');
+    await C.p.waitForSelector('.news .art.breaking', { timeout: 5000 });
+    assert.equal(await C.p.locator('.news .art.breaking').count(), 1, 'breaking article stands out on top of the news tab');
+    await C.p.locator('.news .art.breaking').scrollIntoViewIfNeeded(); await C.p.waitForTimeout(300);
+    await shot(C, '17c-student-news-breaking');
   } else {
     await A.p.locator('.wait-orders [data-act="editOrders"]').click();
   }

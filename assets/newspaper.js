@@ -5,7 +5,7 @@
    · 삽화는 ILLUST(픽셀 도트), 인포그래픽은 기사에 나온 숫자만 그립니다(주가 정답과 무관)
    ============================================================================= */
 const PAPER = (() => {
-  const INK = '#2A2420', INK2 = '#6E6A62', CORAL = '#CC785C', SAND = '#EADBC8', AXIS = '#D9D2C5';
+  const INK = '#2E1B12', INK2 = '#5F4A3C', CORAL = '#E8702F', SAND = '#DDB98A', AXIS = '#D9BF96';   // v6.3 도트 팔레트(강조 막대는 흰 바탕 대비 3:1 이상)
   const WEEK = ['일', '월', '화', '수', '목', '금', '토'];
   const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   function dateText(L, r, withWeek = true) {
@@ -50,7 +50,7 @@ const PAPER = (() => {
           const x = X(i), y0 = Y(0), y1 = Y(v), last = i === n - 1;
           body += `<rect x="${(x - bw / 2).toFixed(1)}" y="${Math.min(y0, y1).toFixed(1)}" width="${bw.toFixed(1)}" height="${Math.max(1, Math.abs(y1 - y0)).toFixed(1)}" rx="${app ? 4 : 2}" fill="${last ? APR : MINT}" stroke="${app ? 'none' : T}" stroke-width="1.3"/>`;
           body += `<text x="${x.toFixed(1)}" y="${(v >= 0 ? y1 - 5 : y1 + 14).toFixed(1)}" text-anchor="middle" style="${font};font-size:12px;font-weight:700" fill="${T}">${f(v)}</text>`;
-          body += `<text x="${x.toFixed(1)}" y="${H - 6}" text-anchor="middle" style="${font};font-size:11.5px;font-weight:500" fill="${T2}">${esc(lab)}</text>`;
+          body += `<text x="${x.toFixed(1)}" y="${H - 6}" text-anchor="middle" style="${font};font-size:12px;font-weight:500" fill="${T2}">${esc(lab)}</text>`;
         });
       } else {
         let d = '';
@@ -62,8 +62,8 @@ const PAPER = (() => {
         g.pts.forEach(([lab, v], i) => {
           const last = i === n - 1, first = i === 0;
           body += `<circle cx="${X(i).toFixed(1)}" cy="${Y(v).toFixed(1)}" r="${last ? 5 : 3.2}" fill="${last ? APR : DOT}" stroke="${last ? APR : T}" stroke-width="1.8"/>`;
-          if (first || last || g.kind === 'step') body += `<text x="${X(i).toFixed(1)}" y="${(Y(v) - 9).toFixed(1)}" text-anchor="middle" style="${font};font-size:${last ? 13.5 : 11.5}px;font-weight:700" fill="${T}">${f(v)}</text>`;
-          body += `<text x="${X(i).toFixed(1)}" y="${H - 6}" text-anchor="middle" style="${font};font-size:11.5px;font-weight:500" fill="${T2}">${esc(lab)}</text>`;
+          if (first || last || g.kind === 'step') body += `<text x="${X(i).toFixed(1)}" y="${(Y(v) - 9).toFixed(1)}" text-anchor="middle" style="${font};font-size:${last ? 13.5 : 12}px;font-weight:700" fill="${T}">${f(v)}</text>`;
+          body += `<text x="${X(i).toFixed(1)}" y="${H - 6}" text-anchor="middle" style="${font};font-size:12px;font-weight:500" fill="${T2}">${esc(lab)}</text>`;
         });
       }
     }
@@ -82,10 +82,19 @@ const PAPER = (() => {
     </header><div class="np-dbl"></div>`;
   }
   /* 시장 지표 3칸: 누르면 설명 (학생·진행자 모두) */
+  /* 시장 지표 판 (진한 베이지): 한 줄에 하나씩 — 아이콘 · 이름과 한 줄 뜻 · 값과 변화 · 설명(?) */
   function indicators(L, r) {
     const m = L.ROUNDS[r].macro; if (!m) return '';
-    return `<div class="np-ind"><div class="lab"><b>시장 지표</b><small>${shortDate(L, r)}</small></div>
-      ${m.map(([a, b, c], i) => `<button class="cell" data-act="indicator" data-arg="${r}|${i}" aria-label="${esc(a)} ${esc(b)} ${esc(c)} 설명 보기"><small>${esc(a)}</small><b>${esc(b)}</b><i class="${dirOf(c)}">${esc(c)}</i><span class="q" aria-hidden="true">?</span></button>`).join('')}</div>`;
+    const kindOf = typeof LEARN !== 'undefined' ? LEARN.kindOf : () => null;
+    return `<div class="np-ind" role="group" aria-label="시장 지표"><div class="lab"><b>시장 지표</b><small>${shortDate(L, r)}</small></div>
+      ${m.map(([a, b, c], i) => {
+    const kind = kindOf(a), g = kind && LEARN.IND[kind];
+    return `<button class="cell" data-act="indicator" data-arg="${r}|${i}">
+        <span class="ic">${kind ? ILLUST.icon(kind, 32) : ''}</span>
+        <span class="tx"><small>${esc(a)}</small>${g ? `<em>${esc(g.short)}</em>` : ''}</span>
+        <span class="vv"><b>${esc(b)}</b><i class="${dirOf(c)}">${esc(c)}</i></span>
+        <span class="q" aria-hidden="true">?</span><span class="sr-only">설명 보기</span></button>`;
+  }).join('')}</div>`;
   }
   /* 지표 설명 창 */
   function indicatorSheet(L, r, i) {
@@ -103,7 +112,7 @@ const PAPER = (() => {
   }
   function terms(L, r) {
     const t = L.NEWS[r].terms || []; if (!t.length) return '';
-    return `<aside class="np-terms"><h4>기사 속 경제 용어</h4><dl>${t.map(([a, b]) => `<div><dt>${esc(a)}</dt><dd>${esc(b)}</dd></div>`).join('')}</dl></aside>`;
+    return `<aside class="np-terms" aria-label="기사 속 경제 용어"><h4>기사 속 경제 용어</h4><dl>${t.map(([a, b]) => `<div><dt>${esc(a)}</dt><dd>${esc(b)}</dd></div>`).join('')}</dl></aside>`;
   }
   function article(L, r, it, opts = {}) {
     const kind = opts.lead ? 'lead' : 'sm';
@@ -148,7 +157,7 @@ const PAPER = (() => {
       ${R.macro ? indicators(L, r) : ''}
       ${brk ? newsArticle(L, r, brk, opts) : ''}
       ${items.map(it => newsArticle(L, r, it, opts)).join('')}
-      ${t.length ? `<aside class="news-terms"><h4>기사 속 경제 용어</h4><dl>${t.map(([a, b]) => `<div><dt>${esc(a)}</dt><dd>${esc(b)}</dd></div>`).join('')}</dl></aside>` : ''}
+      ${t.length ? `<aside class="news-terms" aria-label="기사 속 경제 용어"><h4>기사 속 경제 용어</h4><dl>${t.map(([a, b]) => `<div><dt>${esc(a)}</dt><dd>${esc(b)}</dd></div>`).join('')}</dl></aside>` : ''}
       <footer class="news-foot">${mk}<span>자료=주스피리서치 · 그래픽=주스피일보${R.weather ? ' · ' + esc(R.weather) : ''}</span></footer>
     </section>`;
   }
@@ -168,7 +177,7 @@ const PAPER = (() => {
   /* 진행자 1면 옆: 오늘의 기사 제목 (지표 아래) */
   function frontBriefs(L, r) {
     const items = L.NEWS[r].items, li = leadIndex(items);
-    return `<aside class="np-briefs"><h4>오늘의 기사</h4><ol>${items.filter((_, i) => i !== li).map(it => `<li><span class="np-sec">${esc(it.sec)}</span>${esc(it.hd)}</li>`).join('')}</ol></aside>`;
+    return `<aside class="np-briefs" aria-label="오늘의 기사"><h4>오늘의 기사</h4><ol>${items.filter((_, i) => i !== li).map(it => `<li><span class="np-sec">${esc(it.sec)}</span>${esc(it.hd)}</li>`).join('')}</ol></aside>`;
   }
   function breakingModal(L, r, opts = {}) {
     const b = L.BREAKING[r];
@@ -183,10 +192,12 @@ const PAPER = (() => {
   function newsletter(L, r) {
     ILLUST.mount();
     const R = L.ROUNDS[r], items = ordered(L.NEWS[r].items);
-    const ind = R.macro ? `<div class="nl-ind">${R.macro.map(([a, b, c]) => `<span>${esc(a)} ${esc(b)} (${esc(c)})</span>`).join('')}</div>` : '';
+    const ind = R.macro ? `<div class="nl-ind">${R.macro.map(([a, b, c]) => `<span><small>${esc(a)}</small> <b>${esc(b)}</b> <i class="${dirOf(c)}">${esc(c)}</i></span>`).join('')}</div>` : '';
+    const x = typeof BRAND !== 'undefined' && BRAND.pixX ? BRAND.pixX(16) : '×';
     return `<div class="nl-modal np" role="dialog" aria-modal="true" aria-labelledby="nl-h">
-      <div class="nl-scroll">
-        <header class="nl-head"><h2 class="nl-name" id="nl-h">주스피일보</h2><div class="nl-tag"><span>주머니경제 · 모의투자 뉴스</span></div></header>
+      <button class="nl-x" data-act="newsletterClose" aria-label="뉴스 닫기">${x}</button>
+      <div class="nl-scroll" tabindex="0" role="region" aria-labelledby="nl-h">
+        <div class="nl-head"><h2 class="nl-name" id="nl-h">주스피일보</h2><div class="nl-tag"><span>주머니경제 · 모의투자 뉴스</span></div></div>
         <div class="nl-rule"></div>
         <div class="nl-meta${String(R.era || R.label).length + String(dateText(L, r, false)).length > 16 ? ' stack' : ''}"><span class="lv">${esc(L.name)} · ${r}라운드</span><span class="era">${esc(R.era || R.label)}</span><span class="dt">${dateText(L, r, false)}</span></div>
         ${ind}

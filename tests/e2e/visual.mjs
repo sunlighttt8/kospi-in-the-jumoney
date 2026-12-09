@@ -1,6 +1,10 @@
 // Visual QA: captures every screen in solo mode (phone) and demo mode (projector) without a backend.
 // Usage: node e2e/visual.mjs [level=M] [outDir=/tmp/qa/vis] [theme=light|dark]
+//        KITC_AUDIT=1 …   화면마다 접근성 · 배치 점검(audit-lib.mjs)도 함께
+//        PHONE_W=320 …    학생 화면을 아이폰 13 대신 이 너비의 폰으로
 import { startStatic, wire, launch, devices } from './harness.mjs';
+import { wrapAudit, auditDone } from './audit-lib.mjs';
+const AUDIT = !!process.env.KITC_AUDIT;
 const LEVEL = process.argv[2] || 'M', OUT = (process.argv[3] || '/tmp/qa/vis') + '/', THEME = process.argv[4] || 'light';
 import fs from 'node:fs'; fs.mkdirSync(OUT, { recursive: true });
 const server = await startStatic(8091);
@@ -10,6 +14,7 @@ async function client(opts, name) {
   const ctx = await browser.newContext(opts); await wire(ctx);
   await ctx.addInitScript(([t]) => { try { localStorage.setItem('kitc_theme_student', JSON.stringify(t)); localStorage.setItem('kitc_theme_x', JSON.stringify(t)); } catch (e) {} }, [THEME]);
   const p = await ctx.newPage();
+  if (AUDIT) wrapAudit(p, name);
   p.on('pageerror', e => errors.push(name + ': ' + e.message));
   p.on('console', m => { if (m.type() === 'error') errors.push(name + ' console: ' + m.text()); });
   return p;
@@ -17,7 +22,7 @@ async function client(opts, name) {
 const tag = `${LEVEL}-${THEME}-`;
 try {
   /* 학생 · 혼자 연습 */
-  const p = await client({ ...devices['iPhone 13'] }, 'solo');
+  const p = await client(process.env.PHONE_W ? { viewport: { width: +process.env.PHONE_W, height: 760 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true } : { ...devices['iPhone 13'] }, 'solo');
   await p.goto('http://127.0.0.1:8091/');
   await p.waitForTimeout(800);
   await p.screenshot({ path: OUT + tag + 's00-landing.png' });
@@ -136,4 +141,4 @@ try {
   await h.screenshot({ path: OUT + tag + 'h08-final.png' });
   await h.screenshot({ path: OUT + tag + 'h08b-final-full.png', fullPage: true });
 } catch (e) { console.error('VISUAL FAILED', e); process.exitCode = 1; }
-finally { console.log('errors:', errors.length ? '\n' + errors.join('\n') : 'none'); await browser.close(); server.close(); }
+finally { console.log('errors:', errors.length ? '\n' + errors.join('\n') : 'none'); if (AUDIT) await auditDone(OUT); await browser.close(); server.close(); }

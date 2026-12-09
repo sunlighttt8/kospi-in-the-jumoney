@@ -39,7 +39,7 @@ function renderLanding(app) {
   const tiles = ['tech', 'elec', 'hwa', 'pharm', 'car', 'net'].map(k => `<div class="hb-tile" id="hb-${k}">${logo(k, 36)}<div class="grow" style="min-width:0"><div class="nm">${coOf(k).name}</div><div class="hb-q"><span class="px num" id="hbp-${k}"></span><span class="pc num" id="hbc-${k}"></span></div></div></div>`).join('');
   app.innerHTML = topbar('', { home: 'noop' }) + `<main class="landing">
     <section class="copy">
-      <div class="hero">${BRAND.kangaroo('wave', 128, '손을 흔드는 캥거루 마스코트')}<h1>경제 뉴스로 배우는<br>모의투자</h1></div>
+      <div class="hero">${BRAND.kangaroo('wave', 128, '주머니에 동전을 담은 캥거루 마스코트')}<h1>경제 뉴스로 배우는<br>모의투자</h1></div>
       ${resume}
       <div class="join-card">
         <label class="lbl" for="landCode">입장 코드 6자리</label>
@@ -190,6 +190,15 @@ document.addEventListener('click', e => {
 });
 document.addEventListener('keydown', e => {
   if (e.key === 'Escape' && OVERLAY && OVERLAY.kind !== 'ask') closeOverlay();
+  // 창이 열려 있으면 Tab 초점이 창 안에서만 돌아요
+  if (e.key === 'Tab' && OVERLAY && OVERLAY.el) {
+    const f = [...OVERLAY.el.querySelectorAll('button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])')].filter(x => !x.disabled && x.offsetParent !== null);
+    if (!f.length) return;
+    const first = f[0], last = f[f.length - 1], inside = OVERLAY.el.contains(document.activeElement);
+    if (!inside) { e.preventDefault(); first.focus(); }
+    else if (e.shiftKey && (document.activeElement === first || document.activeElement.getAttribute('role') === 'dialog')) { e.preventDefault(); last.focus(); }
+    else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
+  }
   if ((e.key === 'Enter' || e.key === ' ') && e.target && e.target.matches && e.target.matches('[role="button"][data-act]')) { e.preventDefault(); e.target.click(); }
 });
 // 휴대폰 키보드가 열리면 화면 높이만 바뀜: 그때 다시 그리면 입력칸이 사라져 키보드가 닫히므로, 폭이 바뀔 때만 다시 그림

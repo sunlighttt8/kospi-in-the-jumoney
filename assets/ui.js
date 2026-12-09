@@ -45,7 +45,7 @@ function toast(msg, ms = 2200) {
    · 창을 바꿔 열면 그 한 칸을 그대로 이어 씀(기록이 쌓이지 않게). */
 let OV_HIST = false, OV_SKIP_POP = 0;
 function openOverlay(html, opt = {}) {
-  const keepHist = OV_HIST;
+  const keepHist = OV_HIST, keepRet = !!OVERLAY;
   closeOverlay(true, true);
   const root = $('overlay');
   const d = document.createElement('div');
@@ -54,26 +54,43 @@ function openOverlay(html, opt = {}) {
   d.innerHTML = opt.raw ? html : `<div class="sheet" role="dialog" aria-modal="true" aria-label="${esc(opt.title || '')}">${opt.center || opt.wide ? '' : '<div class="grab"></div>'}${opt.title != null ? `<div class="sheet-h"><h3>${esc(opt.title)}</h3><button class="sheet-x" data-act="closeOverlay" aria-label="닫기">×</button></div>` : ''}${html}</div>`;
   d.addEventListener('click', e => { if (e.target === d && opt.dismiss !== false) closeOverlay(); });
   root.appendChild(d);
+  // 창 이름: 제목이 없으면 창 안 첫 제목(h1~h4)을 이름으로, 그것도 없으면 opt.label
+  const dlg = d.querySelector('[role="dialog"]');
+  if (dlg && !dlg.getAttribute('aria-label')) {
+    dlg.removeAttribute('aria-label');
+    const h = dlg.querySelector('h1, h2, h3, h4');
+    if (!dlg.getAttribute('aria-labelledby')) { if (h) { h.id = h.id || 'ov-title'; dlg.setAttribute('aria-labelledby', h.id); } else dlg.setAttribute('aria-label', opt.label || '알림'); }
+  }
+  // 키보드 · 화면 읽기 프로그램: 창이 열리면 창 안으로, 닫히면 연 단추로 초점을 돌려줘요
+  const a = document.activeElement;
+  if (!keepRet) OV_RET = a && a !== document.body && !d.contains(a) ? { el: a, act: a.dataset && a.dataset.act, arg: a.dataset && a.dataset.arg } : null;
   OVERLAY = { el: d, kind: opt.kind || '', onClose: opt.onClose || null, arg: opt.arg };
   if (opt.back && !keepHist) { try { history.pushState({ kitcOverlay: 1 }, ''); OV_HIST = true; } catch (e) {} }
   else if (!opt.back && keepHist) dropOverlayHist();
   document.body.style.overflow = 'hidden';
-  const f = d.querySelector('[autofocus]'); if (f) setTimeout(() => f.focus(), 60);
+  const f = d.querySelector('[autofocus]');
+  setTimeout(() => { if (!d.isConnected) return; if (f) f.focus(); else if (dlg) { dlg.setAttribute('tabindex', '-1'); dlg.focus({ preventScroll: true }); } }, 60);
   return d;
 }
-let OVERLAY = null;
+let OVERLAY = null, OV_RET = null;
+function returnFocus() {
+  const r = OV_RET; OV_RET = null; if (!r) return;
+  let t = r.el && r.el.isConnected ? r.el : null;
+  if (!t && r.act) t = document.querySelector(`[data-act="${r.act}"]${r.arg != null ? `[data-arg="${CSS.escape(r.arg)}"]` : ''}`);
+  if (t && typeof t.focus === 'function') setTimeout(() => { if (!OVERLAY) t.focus({ preventScroll: true }); }, 30);
+}
 function dropOverlayHist() { if (!OV_HIST) return; OV_HIST = false; if (!(history.state && history.state.kitcOverlay)) return; OV_SKIP_POP++; try { history.back(); } catch (e) { OV_SKIP_POP--; } }
 function closeOverlay(silent, replacing) {
   const root = $('overlay'); if (!root) return;
   const prev = OVERLAY; OVERLAY = null;
   root.innerHTML = ''; document.body.style.overflow = '';
-  if (!replacing) dropOverlayHist();
+  if (!replacing) { dropOverlayHist(); if (prev) returnFocus(); }
   if (prev && prev.onClose && !silent) prev.onClose();
 }
 /* 휴대폰 뒤로 가기: 열린 창만 닫고 화면은 그대로 */
 window.addEventListener('popstate', () => {
   if (OV_SKIP_POP) { OV_SKIP_POP--; return; }
-  if (OV_HIST) { OV_HIST = false; if (OVERLAY) { const prev = OVERLAY; OVERLAY = null; $('overlay').innerHTML = ''; document.body.style.overflow = ''; if (prev.onClose) prev.onClose(); } }
+  if (OV_HIST) { OV_HIST = false; if (OVERLAY) { const prev = OVERLAY; OVERLAY = null; $('overlay').innerHTML = ''; document.body.style.overflow = ''; returnFocus(); if (prev.onClose) prev.onClose(); } }
 });
 /* 브라우저 confirm 대신 쓰는 확인창 (화면을 멈추지 않아 폴링이 계속됨) */
 function ask(title, body, buttons = [{ label: '취소', value: false, style: 'line' }, { label: '확인', value: true, style: 'primary' }]) {
@@ -108,7 +125,9 @@ async function copyText(text, okMsg) {
 function topbar(right, opt = {}) {
   const title = opt.title || '코스피 인더 주머니';
   return `<header class="topbar ${opt.narrow ? 'narrow' : ''}"><div class="in">
-    <button class="wordmark" data-act="${opt.home || 'home'}" aria-label="${esc(opt.homeLabel || '처음 화면')}">${BRAND.mark(opt.markSize || 32)}<span class="wm-text"><b>${esc(title)}</b>${opt.sub ? `<small>${esc(opt.sub)}</small>` : ''}</span></button>
+    ${opt.home === 'noop'
+    ? `<span class="wordmark">${BRAND.mark(opt.markSize || 32)}<span class="wm-text"><b>${esc(title)}</b>${opt.sub ? `<small>${esc(opt.sub)}</small>` : ''}</span></span>`
+    : `<button class="wordmark" data-act="${opt.home || 'home'}">${BRAND.mark(opt.markSize || 32)}<span class="wm-text"><b>${esc(title)}</b>${opt.sub ? `<small>${esc(opt.sub)}</small>` : ''}</span><span class="sr-only">, ${esc(opt.homeLabel || '처음 화면으로')}</span></button>`}
     <div class="tb-right">${right || ''}</div></div></header>`;
 }
 const soundBtn = () => `<button class="icon-btn" data-act="toggleSound" aria-label="효과음 ${SOUND.enabled() ? '끄기' : '켜기'}" title="효과음">${SOUND.enabled() ? BRAND.ICON.soundOn(19) : BRAND.ICON.soundOff(19)}</button>`;

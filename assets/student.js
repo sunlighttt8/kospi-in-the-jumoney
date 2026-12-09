@@ -155,7 +155,10 @@ function renderStudent(app) {
   else if (R.stage === 'final') body = stuFinal();
   const leave = S.mode === 'solo' ? '' : `<div class="center mt-l"><button class="link" data-act="studentLeave">게임 나가기</button></div>`;
   const bar = inRound && !isDone();
-  app.innerHTML = topbar(right, { narrow: true, home: 'noop', title: head.title, sub: head.sub, markSize: 30 }) + `<main class="page ${bar ? '' : 'free'}">${body}${leave}</main>` + (bar ? orderBar() : '');
+  // 화면마다 제목(h1) 하나: 화면에 큰 제목이 없으면 화면 읽기 프로그램용 제목을 넣어요
+  const pageName = !R ? '연결하는 중' : R.stage === 'lobby' ? '대기실' : R.stage === 'round' ? `${R.round}라운드` : R.stage === 'closing' ? `${R.round}라운드 장 마감` : R.stage === 'reveal' ? `${R.round}라운드 결과` : '최종 결과';
+  const h1 = /<h1[\s>]/.test(body) ? '' : `<h1 class="sr-only">${pageName}</h1>`;
+  app.innerHTML = topbar(right, { narrow: true, home: 'noop', title: head.title, sub: head.sub, markSize: 30 }) + `<main class="page ${bar ? '' : 'free'}">${h1}${body}${leave}</main>` + (bar ? orderBar() : '');
   afterStudentRender();
 }
 function afterStudentRender() {
@@ -170,11 +173,11 @@ function afterStudentRender() {
 }
 function stuLobby() {
   const cast = list => list.map(c => `<div class="cast-i">${logo(c.k, 52)}<span>${c.name}</span></div>`).join('');
-  return `<section class="lobby-stu">${BRAND.kangaroo('wave', 120, '손을 흔드는 캥거루')}
+  return `<section class="lobby-stu">${BRAND.kangaroo('wave', 120, '주머니에 동전을 담은 캥거루')}
       <div class="me-pill">${BRAND.avatar(S.playerId, 36)}<b>${esc(S.name)}</b></div>
       <p class="state-line">선생님이 게임을 시작하면 첫 뉴스가 열려요.</p>
       <div class="row wrap lobby-chips">${levelChip(S.level)}${EN.products.length ? '<span class="chip">ETF·채권</span>' : ''}<span class="chip num">${won(START)}</span></div></section>
-    <section class="card"><div class="card-h"><h3>종목 <span class="cnt">${COMPANIES.length + EN.products.length}</span></h3></div>
+    <section class="card"><div class="card-h"><h2>종목 <span class="cnt">${COMPANIES.length + EN.products.length}</span></h2></div>
       <div class="cast">${cast(COMPANIES)}</div>${EN.products.length ? `<div class="cast prods">${cast(assetsOf(EN.products))}</div>` : ''}</section>`;
 }
 
@@ -189,7 +192,8 @@ function stuRound() {
   if (S.tab === 'news') pane = PAPER.scrapbook(LV, r, { interactive: true, breaking: !!S.brkSeen[r] });
   else if (S.tab === 'market') pane = marketPane(r);
   else pane = accountPane(r);
-  return tabs + editingNote(r) + pane;
+  const name = S.tab === 'news' ? '뉴스' : S.tab === 'market' ? '종목' : '내 계좌';
+  return tabs + `<h1 class="sr-only">${r}라운드 ${name}</h1>` + editingNote(r) + pane;
 }
 /* 마감한 주문을 고치는 중이면 알려 줌 */
 function editingNote(r) {
@@ -204,7 +208,7 @@ const GROUPS = { stock: { label: '주식' }, etf: { label: 'ETF' }, bond: { labe
 function groupKeys(g) { return EN.KEYS.filter(k => groupOf(k) === g); }
 function stockRow(c, r) {
   const p = MK.price(c.k, r), dc = MK.dayChange(c.k, r), h = S.holdings[c.k] || 0, risky = RISKY[c.k];
-  return `<button class="srow ${h ? 'held' : ''}" data-act="stock" data-arg="${c.k}" aria-label="${c.name} 상세 보기">
+  return `<button class="srow ${h ? 'held' : ''}" data-act="stock" data-arg="${c.k}">
       ${logo(c.k, 48)}
       <div class="grow" style="min-width:0"><div class="nm">${c.name}${risky ? '<span class="risk-tag">고위험</span>' : ''}<span id="ob-${c.k}"></span></div><div class="sub">${h ? `<span class="hold">보유 ${fmt(h)}주</span>` : esc(c.sector)}</div></div>
       <canvas data-spark="${c.k}|${r}" width="56" height="28" aria-hidden="true"></canvas>
@@ -216,14 +220,14 @@ function myStocksCard(r) {
   const total = keys.reduce((s, k) => s + S.holdings[k] * MK.price(k, r), 0);
   const rows = keys.map(k => {
     const c = coOf(k), q = S.holdings[k], p = MK.price(k, r), ps = S.ledger && S.ledger.pos[k], plp = ps ? (p / ps.avg - 1) * 100 : 0;
-    return `<button class="mrow" data-act="stock" data-arg="${k}" aria-label="${c.name} 상세 보기">${logo(k, 40)}<div class="grow"><b>${c.name}</b><span class="num">${fmt(q)}주 · ${won(q * p)}</span></div><div class="r"><span class="num ${cls(plp)}">${ps ? pct(plp) : ''}</span><span id="mb-${k}"></span></div></button>`;
+    return `<button class="mrow" data-act="stock" data-arg="${k}">${logo(k, 40)}<div class="grow"><b>${c.name}</b><span class="num">${fmt(q)}주 · ${won(q * p)}</span></div><div class="r"><span class="num ${cls(plp)}">${ps ? pct(plp) : ''}</span><span id="mb-${k}"></span></div></button>`;
   }).join('');
-  return `<section class="card my-stocks"><div class="card-h"><h3>내 종목 <span class="cnt">${keys.length}</span></h3><span class="num t14 muted">${won(total)}</span></div>${rows}</section>`;
+  return `<section class="card my-stocks"><div class="card-h"><h2>내 종목 <span class="cnt">${keys.length}</span></h2><span class="num t14 muted">${won(total)}</span></div>${rows}</section>`;
 }
 function marketPane(r) {
   const idx = MK.index.pre(r), iv = idx[idx.length - 1].c, ip = idx[idx.length - 2].c;
   const hasP = EN.products.length > 0, g = hasP && GROUPS[S.mgroup] ? S.mgroup : 'stock';
-  const seg = hasP ? `<div class="mgroup" role="tablist" aria-label="종목 묶음">${Object.keys(GROUPS).filter(x => groupKeys(x).length).map(x => `<button role="tab" aria-selected="${g === x}" class="${g === x ? 'on' : ''}" data-act="mgroup" data-arg="${x}"><b>${GROUPS[x].label}</b><span>${groupKeys(x).length}</span><i id="gd-${x}" class="gdot" aria-hidden="true"></i></button>`).join('')}</div>` : '';
+  const seg = hasP ? `<div class="mgroup" role="tablist" aria-label="종목 묶음">${Object.keys(GROUPS).filter(x => groupKeys(x).length).map(x => `<button role="tab" aria-selected="${g === x}" class="${g === x ? 'on' : ''}" data-act="mgroup" data-arg="${x}"><b>${GROUPS[x].label}</b><span>${groupKeys(x).length}</span><i id="gd-${x}" class="gdot"></i></button>`).join('')}</div>` : '';
   const rt = rateLine(r);
   const intro = g === 'etf' ? `<div class="g-intro"><b>ETF는 거래소에서 주식처럼 사고팔 수 있는 펀드예요.</b> 이 게임의 지수ETF는 주스피를 따라가도록 회사 10곳에 나눠 담고, <span class="risk-tag">고위험</span> ${EN.products.includes('inv') ? '레버리지는 지수의 <b>하루</b> 수익률 2배, 인버스는 반대 방향(-1배)을' : '레버리지는 지수의 <b>하루</b> 수익률 2배를'} 따라가요.</div>`
     : g === 'bond' ? `<div class="g-intro"><b>국고채는 정부가 돈을 빌리기 위해 발행하는 채권이에요.</b> 이미 발행된 고정금리 채권은 비교할 수 있는 시장금리가 오르면 가격이 내려가는 경향이 있어요.${rt ? ` <span class="rate-chip">기준금리 <b>${esc(rt.v)}</b> ${esc(rt.d)}</span>` : ''}</div>` : '';
@@ -247,14 +251,14 @@ function accountPane(r) {
   return `<section class="card acct"><div class="k">총자산</div><div class="v num">${won(bal)}</div><div class="d num"><span class="${cls(ret)}">${apct(ret)}</span> <span class="faint">시작 대비</span></div>
       <div class="split"><div><small>주식 평가</small><b class="num">${won(hv)}</b></div><div><small>예수금<wbr><span class="nw">(계좌에 남은 현금)</span></small><b class="num">${won(cash)}</b></div></div>
       <div class="mixbar" aria-label="주문 후 비중">${mix}</div><div class="mix-legend">${legend}</div></section>
-    <section class="card"><div class="card-h"><h3>주문</h3></div>
+    <section class="card"><div class="card-h"><h2>주문</h2></div>
       ${orders.length ? orders.map(o => `<div class="orow">${logo(o.k, 40)}<div class="grow"><div class="nm">${coOf(o.k).name}</div><div class="sub num"><span class="tag ${o.side}">${o.side === 'buy' ? W_BUY() : W_SELL()}</span> ${fmt(o.qty)}주 × ${fmt(MK.price(o.k, r))}원</div></div><span class="v num">${won(o.amount)}</span><button class="x-btn" data-act="cancelOrder" data-arg="${o.k}" aria-label="${coOf(o.k).name} 주문 취소">×</button></div>`).join('')
       : `<p class="empty">${Object.keys(S.holdings).length ? '가진 종목을 그대로 들고 가요' : '아직 주문이 없어요'}</p>`}</section>
-    <section class="card"><div class="card-h"><h3>보유 종목</h3></div>${hold || '<p class="empty">가진 종목이 없어요</p>'}</section>`;
+    <section class="card"><div class="card-h"><h2>보유 종목</h2></div>${hold || '<p class="empty">가진 종목이 없어요</p>'}</section>`;
 }
 /* 아래 주문 막대: 뉴스 탭은 [종목 보러 가기], 종목·내 계좌 탭은 [전체 매도] [주문 마감] */
 function orderBar() {
-  return `<div class="actionbar" id="orderbar"><div class="in">
+  return `<div class="actionbar" id="orderbar" role="region" aria-label="주문 요약과 마감"><div class="in">
     <div class="sum"><span id="obLeft">주문 없음</span><span>${S.level === 'E' ? '주문 후 남을 돈' : '예상 예수금'} <b class="num" id="obCash">${won(myBalance())}</b></span></div>
     <div class="btns" id="obBtns"><button class="btn line lg" id="obSell" data-act="sellAll">전체 매도</button><button class="btn primary lg grow" id="obBtn" data-act="finishOrders">주문 마감</button></div></div></div>`;
 }
@@ -278,12 +282,17 @@ function updOrderUI() {
     const e = $('gd-' + g); if (!e) return;
     const ks = groupKeys(g), ord = ks.some(k => orders.some(o => o.k === k)), hold = ks.some(k => (S.holdings[k] || 0) > 0);
     e.className = 'gdot' + (ord ? ' g-ord' : hold ? ' g-hold' : '');
-    e.closest('button').setAttribute('aria-label', GROUPS[g].label + (ord ? ' · 담아 둔 주문 있음' : hold ? ' · 가진 종목 있음' : ''));
+    e.innerHTML = ord ? '<span class="sr-only">, 담아 둔 주문 있음</span>' : hold ? '<span class="sr-only">, 가진 종목 있음</span>' : '';
   });
   EN.KEYS.forEach(k => {
-    const o = orders.find(x => x.k === k), html = o ? `<span class="ord ${o.side}">${o.side === 'buy' ? W_BUY() : W_SELL()} ${fmt(o.qty)}</span>` : '';
-    const e = $('ob-' + k); if (e) e.innerHTML = html;
-    const m = $('mb-' + k); if (m) m.innerHTML = html;
+    const o = orders.find(x => x.k === k), word = o ? `${o.side === 'buy' ? W_BUY() : W_SELL()} ${fmt(o.qty)}` : '';
+    const html = o ? `<span class="ord ${o.side}">${word}</span>` : '';
+    [['ob-', '.srow'], ['mb-', '.mrow']].forEach(([id, sel]) => {
+      const e = $(id + k); if (!e) return;
+      e.innerHTML = html;
+      const row = e.closest(sel); if (!row) return;
+      row.classList.toggle('o-buy', !!o && o.side === 'buy'); row.classList.toggle('o-sell', !!o && o.side === 'sell');
+    });
   });
 }
 ACT.tab = t => { S.tab = t; render(); window.scrollTo(0, 0); };
@@ -332,14 +341,14 @@ function stuWait() {
   const head = closing ? '곧 장이 열려요' : brk ? '속보 발표' : all ? (S.mode === 'solo' ? 'AI도 모두 마감' : '모두 마감') : '장 열림 대기 중';
   const people = ppl ? `<div class="wprog"><div class="bar"><i style="width:${n ? (d / n * 100).toFixed(1) : 0}%"></i></div><span><b class="px-font">${d}</b>/${n}</span></div>
       <div class="wlist">${ppl.map(p => `<span class="wp ${p.done ? 'done' : ''} ${p.id === S.playerId ? 'me' : ''}">${BRAND.avatar(p.id, 26)}<span class="nm">${esc(p.name)}</span>${p.done ? `<i>${BRAND.ICON.check(12)}</i>` : ''}</span>`).join('')}</div>` : '';
-  const sum = orders.length ? orders.map(o => `<span class="wo"><span class="tag ${o.side}">${o.side === 'buy' ? W_BUY() : W_SELL()}</span>${coOf(o.k).name} ${fmt(o.qty)}주</span>`).join('') : `<span class="faint">${Object.keys(S.holdings).length ? '가진 종목 그대로' : '현금만'}</span>`;
+  const sum = orders.length ? orders.map(o => `<span class="wo"><span class="tag ${o.side}">${o.side === 'buy' ? W_BUY() : W_SELL()}</span>${coOf(o.k).name} ${fmt(o.qty)}주</span>`).join('') : `<span class="faint">${Object.keys(S.holdings).length ? '새 주문 없음 · 가진 종목 그대로' : '새 주문 없음 · 현금 그대로'}</span>`;
   return `<section class="card wait-card">
       ${BRAND.kangaroo('coin', 112, '동전을 주머니에 넣는 캥거루')}
-      <h2>주문을 접수했어요</h2><p class="wait-sub">${orders.length ? '장이 열리면 주문이 체결돼요.' : '이번 라운드에 제출한 주문이 없어요.'}</p>
+      <h2>${orders.length ? '주문을 접수했어요' : '주문 없이 마감했어요'}</h2><p class="wait-sub">${orders.length ? '장이 열리면 주문이 체결돼요.' : Object.keys(S.holdings).length ? '가진 종목을 그대로 들고 다음 장을 기다려요.' : '현금을 그대로 들고 다음 장을 기다려요.'}</p>
       <div class="wait-state ${all || closing ? 'go' : ''} ${brk ? 'brk' : ''}"><span>${head}</span><span class="clock" data-clock style="display:none"></span></div>
       ${people}
     </section>
-    <section class="card wait-orders"><div class="card-h"><h3>내 주문</h3><button class="btn soft sm" data-act="editOrders">주문 수정</button></div><div class="wos">${sum}</div>
+    <section class="card wait-orders"><div class="card-h"><h2>내 주문</h2><button class="btn soft sm" data-act="editOrders">주문 수정</button></div><div class="wos">${sum}</div>
       <div class="row mt-m" style="gap:8px"><button class="btn line block" data-act="waitNews">뉴스</button><button class="btn line block" data-act="waitAccount">내 계좌</button></div></section>
     ${tipCard()}`;
 }
@@ -352,13 +361,19 @@ function accountPaneRead(r) {
 /* 투자 상식 · OX 퀴즈 카드 (12초마다 넘어가고, 퀴즈는 답을 고를 때까지 기다림) */
 let tipTimer = null;
 function tipList() { return LEARN.cardsFor(S.level); }
+/* 게임 퀘스트 카드처럼: 위 띠(종류 · 몇 번째) → 캥거루 + 말풍선 제목 → 내용(또는 O·X 단추) → 진행 막대 + 다음 */
+const PX_STAR = '<svg class="pix" viewBox="0 0 7 7" width="14" height="14" shape-rendering="crispEdges" aria-hidden="true"><path fill="currentColor" d="M3 0h1v2H3zM0 2h7v1H0zM1 3h5v1H1zM2 4h3v1H2zM1 5h2v1H1zM4 5h2v1H4zM0 6h2v1H0zM5 6h2v1H5z"/></svg>';
 function tipCard() {
   const L = tipList(), i = ((S.tipI || 0) % L.length + L.length) % L.length, c = L[i], ans = S.tipAns && S.tipAns.i === i ? S.tipAns.v : null;
-  const body = c.ox == null ? `<p>${esc(c.b)}</p>`
-    : ans == null ? `<div class="ox"><button data-act="tipAnswer" data-arg="O" class="o">O</button><button data-act="tipAnswer" data-arg="X" class="x">X</button></div>`
-      : `<div class="ox-res ${(ans === 'O') === c.ox ? 'right' : 'wrong'}"><b>${(ans === 'O') === c.ox ? '맞았어요' : '틀렸어요'}. 정답은 ${c.ox ? 'O' : 'X'}예요.</b><p>${esc(c.b)}</p></div>`;
-  return `<section class="card tip-card" aria-label="투자 상식"><div class="tip-h"><span class="tip-mascot">${BRAND.kangaroo(c.ox == null ? 'read' : 'think', 52)}</span><div><small>${c.ox == null ? '투자 상식' : 'OX 퀴즈'}</small><h3>${esc(c.t)}</h3></div></div>${body}
-    <div class="tip-f"><span class="faint t13 num">${i + 1} / ${L.length}</span><button class="btn soft sm" data-act="tipNext">다음 ${BRAND.ICON.chevR ? BRAND.ICON.chevR(14) : '›'}</button></div></section>`;
+  const quiz = c.ox != null, right = ans != null && (ans === 'O') === c.ox;
+  const pose = !quiz ? 'read' : ans == null ? 'think' : right ? 'cheer' : 'down';
+  const body = !quiz ? `<p class="tip-b">${esc(c.b)}</p>`
+    : ans == null ? `<div class="ox"><button data-act="tipAnswer" data-arg="O" class="o" aria-label="O, 맞아요">O</button><button data-act="tipAnswer" data-arg="X" class="x" aria-label="X, 아니에요">X</button></div>`
+      : `<div class="ox-res ${right ? 'right' : 'wrong'}" role="status"><b><span class="ox-stamp">${right ? '정답!' : '아쉬워요'}</span>${right ? '맞았어요' : '틀렸어요'}. 정답은 ${c.ox ? 'O' : 'X'}예요.</b><p>${esc(c.b)}</p></div>`;
+  return `<section class="card tip-card${quiz ? ' quiz' : ''}" aria-label="${quiz ? 'OX 퀴즈' : '투자 상식'}">
+    <div class="tip-band"><span class="tip-kind">${PX_STAR}${quiz ? 'OX 퀴즈' : '오늘의 투자 상식'}</span><span class="tip-n num">${i + 1}/${L.length}</span></div>
+    <div class="tip-h"><span class="tip-mascot">${BRAND.kangaroo(pose, 68)}</span><div class="tip-say"><h3>${esc(c.t)}</h3></div></div>${body}
+    <div class="tip-f"><span class="tip-prog" aria-hidden="true"><i style="width:${((i + 1) / L.length * 100).toFixed(1)}%"></i></span><button class="btn soft sm" data-act="tipNext">다음 ${BRAND.ICON.chevR ? BRAND.ICON.chevR(14) : '›'}</button></div></section>`;
 }
 ACT.tipNext = () => { S.tipI = (S.tipI || 0) + 1; S.tipAns = null; S.tipAt = Date.now(); render(); };
 ACT.tipAnswer = v => { S.tipAns = { i: ((S.tipI || 0) % tipList().length + tipList().length) % tipList().length, v }; S.tipAt = Date.now(); vibrate(15); render(); };
@@ -382,6 +397,8 @@ function maybeNewsletter() {
   openOverlay(PAPER.newsletter(LV, r), { center: true, raw: true, kind: 'newsletter', back: true, dismiss: false, onClose: () => { S.tab = 'news'; render(); window.scrollTo(0, 0); } });
 }
 ACT.newsletterRead = () => { closeOverlay(true); S.tab = 'news'; render(); window.scrollTo(0, 0); };
+/* 오른쪽 위 닫기(X): 팝업만 닫고 보던 탭은 그대로 */
+ACT.newsletterClose = () => closeOverlay(true);
 
 /* ---------- 종목 상세: 작은 차트 + 바로 매수·매도 ----------
    · 뒤로 가기를 누르면 이 창만 닫혀요(브라우저 기록 한 칸). 닫기 버튼은 스크롤해도 위에 붙어 있어요. */
@@ -500,7 +517,7 @@ function stuClosing() {
   const r = S.room.round, a = EN.sanitizeAlloc((S.mySub && S.mySub.alloc) || S.holdings || {});
   const picks = assetsOf(EN.KEYS).filter(c => a[c.k]);
   return `<div class="opening">${BRAND.kangaroo('think', 104, '생각하는 캥거루')}<h1>주문을 체결하는 중<span class="dots"></span></h1></div>
-    <section class="card mt-m"><div class="card-h"><h3>보유 종목</h3></div>
+    <section class="card mt-m"><div class="card-h"><h2>보유 종목</h2></div>
     ${picks.length ? picks.map(c => `<div class="hrow">${logo(c.k, 40)}<div class="grow nm">${c.name}</div><div class="r v num">${fmt(a[c.k])}주</div></div>`).join('') : '<p class="empty">현금만 가지고 있어요</p>'}</section>`;
 }
 
@@ -524,8 +541,8 @@ function stuReveal() {
 function stuResult(r, s) {
   const tbl = resultsTable(r);
   const lesson = `<div class="lesson mt-m"><b>해설</b>${LV.NEWS[r].lesson}</div>`;
-  const next = S.mode === 'solo' ? soloNextButton() : `<p class="center muted t14 mt-l">${r >= NROUNDS ? '최종 결과 대기 중' : '다음 라운드 대기 중'}<span class="dots"></span></p>`;
-  if (!s) return `<section class="card"><div class="big-result"><small>${r}라운드 결과</small><div class="v num">${won(myBalance())}</div><div class="d muted">참여 기록이 없어요</div></div></section><section class="card">${tbl}${lesson}${next}</section>`;
+  const solo = S.mode === 'solo', next = solo ? soloNextButton() : '', wait = solo ? '' : waitNext(r);
+  if (!s) return `<section class="card"><div class="big-result"><small>${r}라운드 결과</small><div class="v num">${won(myBalance())}</div><div class="d muted">참여 기록이 없어요</div></div></section>${wait}<section class="card">${tbl}${lesson}${next}</section>`;
   const alloc = EN.sanitizeAlloc(s.alloc), { per, spent, sold } = EN.computeGain(alloc, r);
   const gain = Number(s.gain), endBal = Number(s.end_balance), startBal = endBal - gain, ret = startBal ? gain / startBal * 100 : 0;
   const rk = myRank();
@@ -534,7 +551,18 @@ function stuResult(r, s) {
   return `<section class="card"><div class="big-result">${BRAND.kangaroo(gain > 0 ? 'up' : gain < 0 ? 'down' : 'think', 96)}<small>${r}라운드 손익</small><div class="v num ${cls(gain)}">${signedWon(gain)}</div><div class="d num"><span class="nw">라운드 수익률 <span class="${cls(gain)}">${apct(ret)}</span></span> · <span class="nw">현재 총자산 ${won(endBal)}</span></div>${rk ? `<div class="rank-chip"><b class="px-font">${rk.rank}</b>위 <span>/ ${rk.n}명</span></div>` : ''}</div>
       <div class="mt-m">${list}</div>
       <p class="calc num">시작 ${won(startBal)} − 매수 ${won(spent)} + 한 달 뒤 평가 ${won(sold)} = <b>${won(endBal)}</b></p></section>
-    <section class="card"><div class="card-h"><h3>시장 결과</h3></div>${tbl}${lesson}${next}</section>`;
+    ${wait}
+    <section class="card"><div class="card-h"><h2>시장 결과</h2></div>${tbl}${lesson}${next}</section>`;
+}
+/* 다음 라운드(또는 최종 결과)를 기다리는 동안: 깡충 뛰는 캥거루 + 차례로 켜지는 도트 세 칸 */
+function waitNext(r) {
+  const last = r >= NROUNDS;
+  return `<section class="card next-wait" role="status">
+      <div class="nw-stage" aria-hidden="true">${BRAND.kangaroo(last ? 'cheer' : 'wave', 88)}<i class="nw-shadow"></i></div>
+      <h2>${last ? '최종 결과 대기 중' : '다음 라운드 대기 중'}</h2>
+      <div class="nw-dots" aria-hidden="true"><i></i><i></i><i></i></div>
+      <p>${last ? '선생님이 최종 순위를 보여 줄 때까지 기다려요.' : '선생님이 다음 라운드를 열면 새 뉴스가 바로 떠요.'}</p>
+    </section>`;
 }
 function myRank() { const L = S.allPlayers; if (!L || !L.length) return null; const me = L.find(p => p.id === S.playerId); const bal = me ? Number(me.balance) : myBalance(); return { rank: 1 + L.filter(p => Number(p.balance) > bal).length, n: L.length }; }
 function resultsTable(r) {
@@ -606,8 +634,8 @@ function stuFinal() {
   return `<section class="card"><div class="big-result">${BRAND.kangaroo(bal > START ? 'cheer' : 'love', 108)}<small>최종 자산</small><div class="v num ${cls(bal - START)}">${won(bal)}</div><div class="d ${cls(bal - START)} num"><span class="nw">전체 수익률 ${apct(ret)}</span> · <span class="nw">전체 손익 ${signedWon(bal - START)}</span></div>${rk ? `<div class="rank-chip"><b class="px-font">${rk.rank}</b>위 <span>/ ${rk.n}명</span></div>` : ''}</div>
       <canvas id="curve" class="mt-m" style="width:100%;height:150px" aria-label="라운드별 총자산 변화"></canvas>
       ${badges.length ? `<div class="badge-list mt-m">${badges.map(b => `<span class="badge">${b}</span>`).join('')}</div>` : ''}</section>
-    ${rows ? `<section class="card"><div class="card-h"><h3>라운드별 기록</h3></div><table class="rtab"><thead><tr><th>라운드</th><th class="r">손익</th><th class="r">총자산</th></tr></thead><tbody>${rows}</tbody></table></section>` : ''}
-    ${revHtml ? `<section class="card"><div class="card-h"><h3>내 판단 돌아보기</h3></div><ul class="review">${revHtml}</ul></section>` : ''}
+    ${rows ? `<section class="card"><div class="card-h"><h2>라운드별 기록</h2></div><table class="rtab"><thead><tr><th>라운드</th><th class="r">손익</th><th class="r">총자산</th></tr></thead><tbody>${rows}</tbody></table></section>` : ''}
+    ${revHtml ? `<section class="card"><div class="card-h"><h2>내 판단 돌아보기</h2></div><ul class="review">${revHtml}</ul></section>` : ''}
     <p class="lesson-line">${NROUNDS}라운드 동안 가장 많이 오른 종목은 <b>${best.name}</b>(<span class="up">${pct(best.cum, 1)}</span>)${josa(best.name, '이었/였', true)}어요.</p>
     ${S.mode === 'solo' ? soloFinalButtons() : ''}`;
 }

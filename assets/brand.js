@@ -1,8 +1,8 @@
 /* =============================================================================
    코스피 인더 주머니 — 브랜드 (캥거루 마스코트 · 종목 도트 아이콘 · 앱 마크)
-   · 종목 아이콘: 16×16 도트 한 덩어리. 기업색 3단(진함·기본·연함) + 흰색·먹색·금색만 써서 작게 봐도 또렷하게.
-     회사는 동그라미, ETF·채권은 둥근 네모 위에 그려요. 14종 (주식 10 · 지수ETF 주머니 · 채권 증서 · 레버리지 두 겹 화살표 · 인버스 반대 화살표)
-   · 마스코트: 주머니 캥거루 9가지 동작 (assets/img/mascot/kangaroo-*.png)
+   · 종목 아이콘(v6.3): 48×48 도트 그림 14종(assets/img/icons/<종목>.png, 3배로 키워 저장). 밤색 테두리의 귀여운 그림을
+     연한 기업색 둥근 네모 위에 올려요. 예전 16×16 격자(ICONS)는 도트 작업실 호환용으로만 남겨 둬요.
+   · 마스코트(v6.3): 주머니 캥거루 10가지 그림 (assets/img/mascot/kangaroo-*.png, 360×392 캔버스, 발끝 맞춤)
    ============================================================================= */
 const BRAND = (() => {
   const W = '#FFFFFF';
@@ -282,22 +282,23 @@ const BRAND = (() => {
   const iconPal = (k, color) => Object.assign(palOf(color), ICON_PAL[k]);
   const byKey = {}; COMPANIES.forEach(c => { byKey[c.k] = c; });
   const infoOf = k => byKey[k] || (typeof productOf === 'function' ? productOf(k) : null) || { name: k, color: '#8E8B82' };
-  /* 종목 로고: 회사는 동그라미, ETF·채권은 둥근 네모 (연한 기업색 바탕 + 도트 아이콘이 2/3 크기) */
+  /* 종목 로고(v6.3): 연한 기업색 둥근 네모 + 48×48 도트 그림 (회사·상품 같은 모양, 그림은 3배로 키운 PNG라 작게 줄여도 또렷해요) */
+  const ICON_KEYS = ['tech', 'elec', 'car', 'steel', 'bank', 'life', 'net', 'telecom', 'pharm', 'hwa', 'etf', 'lev', 'inv', 'bond'];
+  const iconSrc = k => `assets/img/icons/${k}.png?v=${imgV}`;
   function logo(k, size = 40, extra = '') {
-    const g = ICONS[k]; if (!g) return '';
-    const c = infoOf(k), prod = !byKey[k], n = g.length, box = n / 0.66, pad = (box - n) / 2;
-    const bg = prod ? `<rect width="${box}" height="${box}" rx="${(box * 0.3).toFixed(2)}" fill="${tint(c.color)}"/>` : `<circle cx="${box / 2}" cy="${box / 2}" r="${box / 2}" fill="${tint(c.color)}"/>`;
-    return `<svg class="logo-svg ${prod ? 'prod' : ''}" viewBox="0 0 ${box.toFixed(2)} ${box.toFixed(2)}" width="${size}" height="${size}" role="img" aria-label="${c.name}" ${extra}>${bg}<g transform="translate(${pad.toFixed(2)} ${pad.toFixed(2)})" shape-rendering="crispEdges">${pixPaths(g, iconPal(k, c.color))}</g></svg>`;
+    if (!ICON_KEYS.includes(k)) return '';
+    const c = infoOf(k), prod = !byKey[k], s = Math.round(size * 0.86);
+    return `<span class="logo-tile${prod ? ' prod' : ''}" style="width:${size}px;height:${size}px;--tile:${tint(c.color, 0.17)}" role="img" aria-label="${c.name}" ${extra}><img src="${iconSrc(k)}" alt="" width="${s}" height="${s}" decoding="async" draggable="false"></span>`;
   }
-  /* 아이콘만 (배경 없음) */
-  function icon(k, size = 32) { const g = ICONS[k]; return g ? `<svg class="pix-ic" viewBox="0 0 ${g.length} ${g.length}" width="${size}" height="${size}" shape-rendering="crispEdges" aria-hidden="true">${pixPaths(g, iconPal(k, infoOf(k).color))}</svg>` : ''; }
-  /* 마스코트: 주머니 캥거루 (wave 인사 · love 하트 · cheer 만세 · coin 동전 · up 올라요 · down 내려요 · read 신문 · think 생각 · sleep 잠) */
-  const POSES = ['wave', 'love', 'cheer', 'coin', 'up', 'down', 'read', 'think', 'sleep'];
+  /* 아이콘만 (바탕 없음) */
+  function icon(k, size = 32) { return ICON_KEYS.includes(k) ? `<img class="pix-ic" src="${iconSrc(k)}" alt="" width="${size}" height="${size}" decoding="async" draggable="false" aria-hidden="true">` : ''; }
+  /* 마스코트: 주머니 캥거루 (wave 기본·주머니에 동전 · love 하트 · cheer 만세 · coin 동전 넣기 · up 올라요 · down 내려요 · read 신문 · think 생각 · sleep 잠 · face 얼굴) */
+  const POSES = ['wave', 'love', 'cheer', 'coin', 'up', 'down', 'read', 'think', 'sleep', 'face'];
   const MOOD = { happy: 'cheer', wow: 'think' };
   const imgV = typeof KITC_VERSION !== 'undefined' ? KITC_VERSION : '6';
   function kangaroo(pose = 'wave', size = 120, label = '') {
     const p = POSES.includes(pose) ? pose : (MOOD[pose] || 'wave');
-    return `<img class="kanga kanga-${p}" src="assets/img/mascot/kangaroo-${p}.png?v=${imgV}" width="${size}" height="${Math.round(size * 393 / 362)}" alt="${label}" ${label ? '' : 'aria-hidden="true"'} decoding="async" draggable="false">`;
+    return `<img class="kanga kanga-${p}" src="assets/img/mascot/kangaroo-${p}.png?v=${imgV}" width="${size}" height="${Math.round(size * 392 / 360)}" alt="${label}" ${label ? '' : 'aria-hidden="true"'} decoding="async" draggable="false">`;
   }
   const mascot = (size = 96, mood = 'happy') => kangaroo(MOOD[mood] || mood, size);
   /* 앱 마크: 주머니색 둥근 네모 + 웃는 캥거루 */
@@ -308,6 +309,8 @@ const BRAND = (() => {
     return `<span class="wordmark">${mark(32)}<span class="wm-text"><b>코스피 인더 주머니</b>${sub ? '<small>모의투자 수업 게임</small>' : ''}</span></span>`;
   }
   const favicon = () => 'assets/img/favicon-64.png';
+  /* 도트 닫기(X) 8×8: 뉴스 팝업 · 창 닫기 버튼 */
+  const pixX = (s = 16) => `<svg class="pix px-x" viewBox="0 0 8 8" width="${s}" height="${s}" shape-rendering="crispEdges" aria-hidden="true"><path fill="currentColor" d="M0 0h2v1H0zM6 0h2v1H6zM0 1h3v1H0zM5 1h3v1H5zM1 2h6v1H1zM2 3h4v2H2zM1 5h6v1H1zM0 6h3v1H0zM5 6h3v1H5zM0 7h2v1H0zM6 7h2v1H6z"/></svg>`;
   /* 화면용 아이콘 (선 굵기 2, currentColor) */
   const I = (d, s = 20) => `<svg class="ic" viewBox="0 0 24 24" width="${s}" height="${s}" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
   const ICON = {
@@ -362,7 +365,7 @@ const BRAND = (() => {
   const ANIMALS = [
     { k: 'cat', name: '고양이', face: '#FFD9A8', ears: 'tri' }, { k: 'dog', name: '강아지', face: '#F3D2B3', ears: 'flop', ear: '#B9825A' },
     { k: 'rabbit', name: '토끼', face: '#FFFFFF', ears: 'long', inner: '#FFB392' }, { k: 'bear', name: '곰', face: '#C98E5F', ears: 'round', muzzle: '#F3D2B3' },
-    { k: 'panda', name: '판다', face: '#FFFFFF', ears: 'round', ear: '#46281F', patch: true }, { k: 'fox', name: '여우', face: '#F59A5C', ears: 'tri', muzzle: '#FFFFFF' },
+    { k: 'panda', name: '판다', face: '#FFFFFF', ears: 'round', ear: '#3E2116', patch: true }, { k: 'fox', name: '여우', face: '#F59A5C', ears: 'tri', muzzle: '#FFFFFF' },
     { k: 'frog', name: '개구리', face: '#A6D69A', ears: 'frog' }, { k: 'chick', name: '병아리', face: '#FFE070', ears: 'tuft', beak: true },
     { k: 'pig', name: '돼지', face: '#FFC2C2', ears: 'tri', ear: '#FF9E9E', snout: true }, { k: 'tiger', name: '호랑이', face: '#FFB25E', ears: 'round', stripes: true, muzzle: '#FFFFFF' },
     { k: 'koala', name: '코알라', face: '#C8C3BA', ears: 'big', nose: true }, { k: 'penguin', name: '펭귄', face: '#4A403A', ears: 'none', mask: '#FFFFFF', beak: true },
@@ -371,7 +374,7 @@ const BRAND = (() => {
   /* 동물 얼굴 칸 목록 + 색 (신문 삽화에서도 같은 얼굴을 씀) */
   /* v6.2 도트 작업실에서 고친 동물 얼굴은 격자 그대로 */
   const ANIMAL_GRID = {
-    frog: { rows: ['..............', '...oo....oo...', '..owwo..owwo..', '..oowoooowoo..', '..oooffffooo..', '..offffffffo..', '..offffffffo..', '.offffffffffo.', '.offffffffffo.', '..offffffffo..', '..opffooffpo..', '...offffffo...', '....oooooo....', '..............'], pal: {"b": "#F08A3C", "f": "#A6D69A", "o": "#46281F", "p": "#FFB392", "s": "#FF9E9E", "w": "#FFFFFF"} },
+    frog: { rows: ['..............', '...oo....oo...', '..owwo..owwo..', '..oowoooowoo..', '..oooffffooo..', '..offffffffo..', '..offffffffo..', '.offffffffffo.', '.offffffffffo.', '..offffffffo..', '..opffooffpo..', '...offffffo...', '....oooooo....', '..............'], pal: {"b": "#F08A3C", "f": "#A6D69A", "o": "#3E2116", "p": "#FFB392", "s": "#FF9E9E", "w": "#FFFFFF"} },
   };
   function animalGrid(a) {
     const fixed = ANIMAL_GRID[a.k]; if (fixed) return { g: fixed.rows.map(r => [...r]), pal: { ...fixed.pal } };
@@ -397,7 +400,7 @@ const BRAND = (() => {
     if (a.ears === 'frog') put(g, [[3, 2], [4, 2], [9, 2], [10, 2], [4, 3], [9, 3]], 'w');
     put(g, [[3, 10], [10, 10]], 'p');                                                                    // 볼
     if (a.beak) put(g, [[6, 10], [7, 10]], 'b'); else if (a.snout) put(g, [[6, 10], [7, 10], [6, 11], [7, 11]], 's'); else if (a.nose) put(g, [[6, 9], [7, 9], [6, 10], [7, 10]], 'o'); else put(g, [[6, 10], [7, 10]], 'o');
-    return { g, pal: { o: '#46281F', f: a.face, e: E, i: a.inner || E, k: a.mask || a.face, z: a.muzzle || a.face, w: '#FFFFFF', p: '#FFB392', b: '#F08A3C', s: '#FF9E9E' } };
+    return { g, pal: { o: '#3E2116', f: a.face, e: E, i: a.inner || E, k: a.mask || a.face, z: a.muzzle || a.face, w: '#FFFFFF', p: '#FFB392', b: '#F08A3C', s: '#FF9E9E' } };
   }
   function animal(a, size, label) { const { g, pal } = animalGrid(a); return pixels(g, pal, size, label); }
   /* 픽셀게임즈 게임 속 캐릭터 '새싹이' (신문 삽화 모니터 화면) */
@@ -412,7 +415,7 @@ const BRAND = (() => {
     put(g, [[7, 2], [8, 2], [6, 3], [7, 3], [8, 3], [9, 3], [7, 4], [8, 4]], 'l');
     put(g, [[11, 1], [12, 1], [13, 1], [11, 2], [12, 2], [13, 2], [14, 2], [12, 3], [13, 3]], 'l');
     put(g, [[6, 20], [7, 20], [12, 20], [13, 20]], 'o');
-    return { g, pal: { o: '#46281F', m: '#6DB58A', M: '#549C72', w: '#E9F4E5', p: '#FFB392', l: '#A3D6A8' } };
+    return { g, pal: { o: '#3E2116', m: '#6DB58A', M: '#549C72', w: '#E9F4E5', p: '#FFB392', l: '#A3D6A8' } };
   }
   const hashStr = s => { let h = 2166136261 >>> 0; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return h >>> 0; };
   const AV_BG = ['#F2ECE1', '#E5EFE8', '#F8E6DC', '#F7EFD9'];
@@ -421,7 +424,7 @@ const BRAND = (() => {
   const animalByKey = k => ANIMALS.find(a => a.k === k) || ANIMALS[0];
 
   /* 첫 화면 메뉴 도트 아이콘 (16×16 · 밤색 테두리): 수업 열기 = 칠판, 혼자 연습 = AI 로봇, 진행 화면 미리 보기 = 화면 */
-  const UI_PAL = { o: '#46281F', n: '#C68B52', M: '#5A9A72', w: '#FFFFFF', y: '#F2C45C', s: '#B6D7E2', p: '#F2A8B5', r: '#D9574D', G: '#A49D92' };
+  const UI_PAL = { o: '#3E2116', n: '#C68B52', M: '#5A9A72', w: '#FFFFFF', y: '#F2C45C', s: '#B6D7E2', p: '#F2A8B5', r: '#D9574D', G: '#A49D92' };
   const UI_ICONS = {
     board: ['................', '.oooooooooooooo.', '.onnnnnnnnnnnno.', '.onMMMMMMMMMMno.', '.onMMMMMMMMMyno.', '.onMMMMMMMMwMno.', '.onMMMwMMMwMMno.', '.onMMwMwMwMMMno.', '.onMwMMMwMMMMno.', '.onwMMMMMMMMMno.', '.onnnnnnnnnnnno.', '.oooooooooooooo.', '....o......o....', '...o........o...', '..oo........oo..', '................'],
     robot: ['................', '.......yy.......', '.......oo.......', '...oooooooooo...', '..osssssssssso..', '..osssssssssso..', '..osswosswosso..', '.oossoossoossoo.', '..osssssssssso..', '..ospsssssspso..', '..osssossossso..', '..ossssoosssso..', '..osssssssssso..', '...oooooooooo...', '................', '................'],
@@ -429,5 +432,5 @@ const BRAND = (() => {
   };
   function uiIcon(k, size = 32) { const g = UI_ICONS[k]; return g ? `<svg class="pix-ui" viewBox="0 0 16 16" width="${size}" height="${size}" shape-rendering="crispEdges" aria-hidden="true">${pixPaths(g, UI_PAL)}</svg>` : ''; }
 
-  return { uiIcon, logo, icon, ICONS, pixPaths, kangaroo, POSES, mark, wordmark, favicon, ICON, mascot, mascotGrid, cloud, avatar, avatarOf, animal, animalGrid, animalByKey, ANIMALS, tint };
+  return { uiIcon, logo, icon, ICONS, pixPaths, kangaroo, POSES, mark, wordmark, favicon, pixX, ICON, mascot, mascotGrid, cloud, avatar, avatarOf, animal, animalGrid, animalByKey, ANIMALS, tint };
 })();

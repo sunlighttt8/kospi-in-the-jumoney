@@ -57,8 +57,8 @@ function productsOption(forLive) {
   if (forLive && !FEATURES.checked) checkFeatures().then(() => { if (S.role === 'host' && S.mode === 'setup') render(); });
   const ready = !forLive || FEATURES.products, on = ready && S.setupProducts !== false;
   const names = L.products.map(k => productOf(k).kind).filter((v, i, a) => a.indexOf(v) === i).join(' · ');
-  return `<div class="prod-opt ${on ? 'on' : ''}"><button class="switch" role="switch" aria-checked="${on}" data-act="toggleProducts" ${ready ? '' : 'disabled'}><span></span></button>
-    <div class="grow"><b>${names} 함께 사고팔기</b><div class="po-ks">${L.products.map(k => logo(k, 28)).join('')}</div>${ready ? '' : `<p class="t14 muted mt-xs">${!FEATURES.checked ? '서버 확인 중…' : FEATURES.offline ? '서버에 연결되지 않아 확인하지 못했어요.' : '실제 수업에서는 서버 준비가 끝난 뒤에 쓸 수 있어요. 지금은 미리 보기·혼자 연습에서 쓸 수 있어요.'}</p>`}</div></div>`;
+  return `<div class="prod-opt ${on ? 'on' : ''}" ${ready ? 'data-act="toggleProducts"' : ''}><button class="switch" role="switch" aria-checked="${on}" aria-labelledby="prodOptLbl" data-act="toggleProducts" ${ready ? '' : 'disabled'}><span></span></button>
+    <div class="grow"><b id="prodOptLbl">${names} 함께 사고팔기</b><div class="po-ks">${L.products.map(k => logo(k, 28)).join('')}</div>${ready ? '' : `<p class="t14 muted mt-xs">${!FEATURES.checked ? '서버 확인 중…' : FEATURES.offline ? '서버에 연결되지 않아 확인하지 못했어요.' : '실제 수업에서는 서버 준비가 끝난 뒤에 쓸 수 있어요. 지금은 미리 보기·혼자 연습에서 쓸 수 있어요.'}</p>`}</div></div>`;
 }
 ACT.hostDash = () => { stopPolling(); closeOverlay(true); Object.assign(S, { role: 'host', mode: 'dash', room: null, roomId: null, roomCode: null, players: [], hostKey: null }); LS.del(SK_HOST); location.hash = '#/games'; render(); refreshGameList(); };
 function renderHostSetup(app) {
@@ -72,7 +72,7 @@ function renderHostSetup(app) {
     <div class="rhead"><div><h1>새 게임</h1></div></div>
     <div class="level-cards">${cards}</div>
     <div class="mt-m">${productsOption(true)}</div>
-    <div class="board-panel mt-m setup-foot"><div><h3>${LEVELS[S.setupLevel].label} · ${NROUNDS}라운드</h3></div>
+    <div class="board-panel mt-m setup-foot"><div><h2>${LEVELS[S.setupLevel].label} · ${NROUNDS}라운드</h2></div>
       <div class="btns"><button class="btn line lg" data-act="demoStart">AI 학생으로 미리 보기</button><button class="btn primary lg" data-act="createRoom">게임 만들기</button></div></div>
     <div class="center mt-l"><button class="link" data-act="hostDash">내 게임 목록으로</button></div></main>`;
 }
@@ -302,7 +302,9 @@ function renderHost(app) {
   else if (R.stage === 'reveal') body = hostReveal();
   else if (R.stage === 'final') body = hostFinal();
   const ch = channelOf(S.roomId);
-  app.innerHTML = topbar(right, { home: 'hostLeave', homeLabel: '내 게임', sub: (S.mode === 'demo' ? '미리 보기 · ' : ch ? `채널 ${ch} · ` : '') + LV.label }) + `<main class="stage">${body}</main>`;
+  const pageName = !R ? '다시 연결하는 중' : R.stage === 'lobby' ? '입장 대기실' : R.stage === 'round' ? `${R.round}라운드 진행` : R.stage === 'closing' ? `${R.round}라운드 장 마감` : R.stage === 'reveal' ? `${R.round}라운드 결과` : '최종 순위';
+  const h1 = /<h1[\s>]/.test(body) ? '' : `<h1 class="sr-only">${pageName}</h1>`;
+  app.innerHTML = topbar(right, { home: 'hostLeave', homeLabel: '내 게임', sub: (S.mode === 'demo' ? '미리 보기 · ' : ch ? `채널 ${ch} · ` : '') + LV.label }) + `<main class="stage">${h1}${body}</main>`;
   afterHostRender();
 }
 function afterHostRender() {
@@ -345,11 +347,11 @@ function hostRound() {
   return `<div class="rhead"><h1>${r}라운드<small>/ ${NROUNDS}</small></h1>
       <div class="seg"><button class="${S.hostTab !== 'board' ? 'on' : ''}" data-act="hostTab" data-arg="paper">신문</button><button class="${S.hostTab === 'board' ? 'on' : ''}" data-act="hostTab" data-arg="board">시세판</button></div></div>
     <div class="h-grid"><div>${main}</div>
-      <aside class="h-rail">
+      <aside class="h-rail" aria-label="타이머와 진행">
         <div class="board-panel center"><span class="clock big" data-clock style="display:none"></span><div class="faint t15" ${S.room.deadline ? 'hidden' : ''}>타이머 꺼짐</div>
           <div class="ctl-row mt-m">${[120, 180, 240, 300].map(s => `<button class="btn soft" data-act="hostTimer" data-arg="${s}">${s / 60}분</button>`).join('')}<button class="btn soft" data-act="hostAddTime">+30초</button>${S.room.deadline ? '<button class="btn soft" data-act="hostTimerOff">끄기</button>' : ''}</div></div>
         <div class="board-panel"><div class="row" style="gap:16px"><div class="ring"><svg viewBox="0 0 120 120"><circle cx="60" cy="60" r="52" fill="none" stroke="var(--surface-3)" stroke-width="12"/><circle cx="60" cy="60" r="52" fill="none" stroke="var(--mint)" stroke-width="12" stroke-linecap="round" stroke-dasharray="${C}" stroke-dashoffset="${C * (1 - pr)}"/></svg><div class="lab"><div><b class="num">${done}</b><small>/ ${total}명</small></div></div></div>
-          <div class="grow"><h3>주문 마감</h3></div></div>
+          <div class="grow"><h2>주문 마감</h2></div></div>
           <button class="auto-adv ${autoAdvanceOn() ? 'on' : ''}" data-act="hostAutoToggle" role="switch" aria-checked="${autoAdvanceOn()}"><span class="sw"><i></i></span><span>모두 마감하면 자동으로 장 열기</span></button>
           <div class="mt-m" style="max-height:28vh;overflow:auto">${playerChips(true)}</div></div>
         ${brk && !S.brkSeen[r] ? `<button class="btn line lg block brk-btn" data-act="hostBreaking">속보 내보내기 (1분 뒤 마감)</button>` : ''}
@@ -370,7 +372,7 @@ function boardTile(c, r) {
 function hostClosing() {
   return `<div class="opening host">${BRAND.kangaroo('coin', 128, '동전을 주머니에 넣는 캥거루')}<h1>체결·정산 중<span class="dots"></span></h1>
     <button class="btn line lg mt-l" id="closeBtn" data-act="hostClose" ${S.busy ? 'disabled' : ''}>${S.busy ? '체결·정산 중…' : '결과 다시 집계'}</button>
-    <p class="faint t14 mt-s">멈춰 있으면 다시 누르세요 · 중복 계산 없음</p></div>`;
+    <p class="faint t14 mt-s">멈춰 있으면 다시 눌러 주세요 · 중복 계산 없음</p></div>`;
 }
 
 /* ---------- 장 마감 리플레이 (시세판) ---------- */
@@ -393,13 +395,13 @@ function hostReveal() {
 }
 function hostResults(r) {
   const st = EN.roundStats(S.subs, r), last = r >= NROUNDS;
-  return `<div class="h-grid mt-l"><div class="board-panel"><div class="panel-h"><h3>${r}라운드 등락률</h3></div>${resultsTable(r)}<div class="lesson mt-m"><b>해설</b>${LV.NEWS[r].lesson}</div></div>
-    <aside class="col gap-l"><div class="stats" style="grid-template-columns:repeat(2,minmax(0,1fr))">
+  return `<div class="h-grid mt-l"><div class="board-panel"><div class="panel-h"><h2>${r}라운드 등락률</h2></div>${resultsTable(r)}<div class="lesson mt-m"><b>해설</b>${LV.NEWS[r].lesson}</div></div>
+    <aside class="col gap-l" aria-label="이번 라운드 통계"><div class="stats" style="grid-template-columns:repeat(2,minmax(0,1fr))">
         <div class="stat"><small>평균 수익률</small><b class="num ${cls(st.avg)}">${pct(st.avg)}</b></div>
         <div class="stat"><small>수익 낸 학생</small><b class="num">${st.winners}<span class="faint t15">/${st.n}명</span></b></div>
         <div class="stat"><small>가장 많이 산 종목</small><b class="nm">${st.top ? coOf(st.top.k).name : '-'}</b>${st.top ? `<span class="faint t13"> ${st.top.n}명</span>` : ''}</div>
         <div class="stat"><small>현금만 가진 학생</small><b class="num">${st.cashOnly}명</b></div></div>
-      <div class="board-panel"><div class="panel-h"><h3>순위</h3><span class="chip">${S.players.length}명</span></div><div class="lb" id="lb">${leaderboard(S.players, 12, true)}</div></div>
+      <div class="board-panel"><div class="panel-h"><h2>순위</h2><span class="chip">${S.players.length}명</span></div><div class="lb" id="lb">${leaderboard(S.players, 12, true)}</div></div>
       <button class="btn primary xl block" data-act="hostNext">${last ? '최종 순위 발표' : `${r + 1}라운드 시작`}</button></aside></div>`;
 }
 function leaderboard(list, limit, withDelta) {
@@ -489,15 +491,15 @@ function hostFinal() {
   const awVal = a => a.unit === 'pct' ? pct(a.value, 1) : a.unit === 'won' ? signedWon(a.value) : a.unit === 'stocks' ? `평균 ${a.value.toFixed(1)}종목` : a.unit === 'wins' ? `${a.value}라운드 수익` : '함정 종목 0개';
   return `<div class="final-head">${BRAND.kangaroo('cheer', 120, '만세하는 캥거루')}<h1>최종 순위</h1><p class="faint b t15 mt-s">${esc(LV.label)} · ${NROUNDS}라운드</p></div>
     <div class="podium">${pod(ranked[1], 2)}${pod(ranked[0], 1)}${pod(ranked[2], 3)}</div>
-    <div class="board-panel mt-l"><div class="panel-h"><h3>시상</h3></div><div class="awards">${aw.map(a => `<div class="award"><small>${esc(a.title)}</small><b>${esc(a.who.name)}</b><span>${awVal(a)}${a.note ? ' · ' + esc(a.note) : ''}</span></div>`).join('') || '<p class="muted">참가자가 없어요</p>'}</div></div>
+    <div class="board-panel mt-l"><div class="panel-h"><h2>시상</h2></div><div class="awards">${aw.map(a => `<div class="award"><small>${esc(a.title)}</small><b>${esc(a.who.name)}</b><span>${awVal(a)}${a.note ? ' · ' + esc(a.note) : ''}</span></div>`).join('') || '<p class="muted">참가자가 없어요</p>'}</div></div>
     <div class="stats mt-m"><div class="stat"><small>참가 인원</small><b class="num">${ranked.length}명</b></div><div class="stat"><small>평균 수익률</small><b class="num ${cls(avg - START)}">${pct((avg / START - 1) * 100)}</b></div><div class="stat"><small>수익 낸 학생</small><b class="num">${winners}명</b></div><div class="stat"><small>최고 수익 종목</small><b style="font-size:19px">${best.name} <span class="up t15">${pct(best.cum, 1)}</span></b></div></div>
-    <div class="board-panel mt-m"><div class="panel-h"><h3>전체 순위</h3><button class="btn soft sm" data-act="exportCsv">결과 내려받기 (CSV)</button></div><div class="lb cols">${leaderboard(S.players, 0, false)}</div></div>
+    <div class="board-panel mt-m"><div class="panel-h"><h2>전체 순위</h2><button class="btn soft sm" data-act="exportCsv">결과 내려받기 (CSV)</button></div><div class="lb cols">${leaderboard(S.players, 0, false)}</div></div>
     <div class="board-panel mt-m"><div class="lesson">${NROUNDS}라운드 동안 가장 많이 오른 종목은 ${best.name}(${pct(best.cum, 1)})${josa(best.name, '이었/였', true)}어요. 각 라운드가 끝난 뒤 가장 많이 오른 종목을 하나씩 골라 계산한 가상 총자산은 ${won(perfect)}이에요. 매 라운드 가장 많이 오른 종목에 전액 투자했다고 가정한 결과예요.</div>
       <div class="row mt-m wrap"><button class="btn primary lg grow" data-act="hostRestart">같은 학생들과 다시 하기</button><button class="btn line lg" data-act="hostNewRoom">새 게임 만들기</button></div></div>`;
 }
 function confetti() {
   if (reduceMotion()) return;
-  const cv = document.createElement('canvas'); cv.id = 'confetti'; document.body.appendChild(cv);
+  const cv = document.createElement('canvas'); cv.id = 'confetti'; cv.setAttribute('aria-hidden', 'true'); document.body.appendChild(cv);
   const ctx = cv.getContext('2d'), W = cv.width = innerWidth, H = cv.height = innerHeight;
   const cols = ['#CC785C', '#E8A55A', '#F2C45C', '#79B58C', '#5C89C9', '#2A2420', '#FFFFFF'];
   const ps = Array.from({ length: 180 }, () => ({ x: W / 2 + (Math.random() - .5) * W * .3, y: H * .35, vx: (Math.random() - .5) * 16, vy: -Math.random() * 15 - 5, s: 5 + Math.random() * 7, r: Math.random() * 6, vr: (Math.random() - .5) * .3, c: cols[Math.floor(Math.random() * cols.length)] }));

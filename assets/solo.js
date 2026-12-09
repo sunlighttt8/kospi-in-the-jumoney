@@ -24,8 +24,8 @@ function renderSoloSetup(app) {
     <div class="mt-m">${productsOption(false)}</div>
     <label class="lbl mt-l" for="soloName">이름</label><input class="field" id="soloName" maxlength="14" placeholder="나" value="${esc((saved && saved.name) || '')}">
     <button class="btn primary lg block mt-l" data-act="soloBegin">게임 시작</button>
-    <div class="card-h mt-xl"><h3>상대 AI <span class="cnt">11</span></h3></div>
-    <div class="bot-cards" role="list">${BOT_ROSTER.slice(0, 11).map(([n, st], i) => botCard('bot' + i, n, st)).join('')}</div>
+    <div class="card-h mt-xl"><h2>상대 AI <span class="cnt">11</span></h2></div>
+    <div class="bot-cards" role="list" tabindex="0" aria-label="상대 AI 11명 (옆으로 넘겨 보기)">${BOT_ROSTER.slice(0, 11).map(([n, st], i) => botCard('bot' + i, n, st)).join('')}</div>
     <div class="center mt-m"><button class="link" data-act="home">처음 화면으로</button></div></main>`;
 }
 ACT.soloLevel = code => { S.setupLevel = code; render(); };
@@ -103,15 +103,15 @@ ACT.soloNext = () => {
 function botCard(id, name, style) {
   const B = gameFor(S.setupLevel || 'M').EN.BOT_STYLES[style], av = BRAND.avatarOf(id);
   const star = n => [0, 1, 2].map(i => `<i class="${i < n ? 'on' : ''}"></i>`).join('');
-  return `<article class="bot-card st-${style}" role="listitem"><div class="bc-top"><span class="bc-type">${esc(B.label)}</span></div>
+  return `<div class="bot-card st-${style}" role="listitem"><div class="bc-top"><span class="bc-type">${esc(B.label)}</span></div>
     <div class="bc-face" style="background:${av.bg}">${BRAND.animal(av.a, 64, av.a.name)}</div>
     <b class="bc-name">${esc(name)}</b><p class="bc-desc">${esc(B.desc)}</p>
-    <dl class="bc-stats"><div><dt>숫자 읽기</dt><dd>${star(B.stats[0])}</dd></div><div><dt>과감함</dt><dd>${star(B.stats[1])}</dd></div><div><dt>나눠 담기</dt><dd>${star(B.stats[2])}</dd></div></dl></article>`;
+    <dl class="bc-stats"><div><dt>숫자 읽기</dt><dd>${star(B.stats[0])}</dd></div><div><dt>과감함</dt><dd>${star(B.stats[1])}</dd></div><div><dt>나눠 담기</dt><dd>${star(B.stats[2])}</dd></div></dl></div>`;
 }
 function soloFinalButtons() {
   const ranked = [...LOCAL.players].sort((a, b) => Number(b.balance) - Number(a.balance));
   const rows = ranked.map((p, i) => `<div class="lbrow ${p.id === 'me' ? 'me' : ''} ${i < 3 ? 'top' : ''}"><span class="rk">${i + 1}</span>${BRAND.avatar(p.id, 32)}<span class="nm">${esc(p.name)}${p.style ? ` <span class="faint t12">AI ${EN.BOT_STYLES[p.style].label}</span>` : ''}</span><span class="rt"><span class="bal">${won(p.balance)}</span><br><span class="sub ${cls(p.balance - START)}">${pct((p.balance / START - 1) * 100, 1)}</span></span></div>`).join('');
-  return `<section class="card mt-m"><div class="card-h"><h3>순위</h3></div><div class="lb">${rows}</div>
+  return `<section class="card mt-m"><div class="card-h"><h2>순위</h2></div><div class="lb">${rows}</div>
     <p class="hint">헤드라인파는 제목만 보고, 분석파는 기사 속 숫자까지 읽고 투자했어요.</p></section>
     <div class="row mt-m"><button class="btn primary lg grow" data-act="soloAgain">같은 난이도로 다시</button><button class="btn line lg" data-act="soloStart">난이도 바꾸기</button></div>`;
 }

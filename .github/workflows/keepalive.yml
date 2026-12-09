@@ -1,0 +1,43 @@
+# 수업 서버(Supabase) 깨우기
+# 무료 요금제 Supabase 프로젝트는 7일 동안 요청이 없으면 잠들어요(그동안 학생이 입장하지 못함).
+# 이틀마다 읽기 전용 요청을 한 번 보내 서버가 계속 깨어 있게 해요. 방 · 학생 · 주문 기록은 바꾸지 않아요.
+# 서버 주소와 공개 키(publishable)는 assets/live.js에서 읽어요. 비밀 키(service_role · secret)는 쓰지 않아요.
+name: 서버 깨우기 (Supabase keep-alive)
+
+on:
+  schedule:
+    - cron: '23 1 */2 * *'   # 이틀마다 한국 시간 오전 10시 23분 무렵 (GitHub 사정으로 조금 늦을 수 있음)
+  workflow_dispatch:           # Actions 탭에서 [Run workflow]로 바로 실행
+
+permissions:
+  contents: read
+  actions: write               # 예약 실행이 60일 뒤 저절로 꺼지지 않게 다시 켜 두기
+
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: assets/live.js
+          sparse-checkout-cone-mode: false
+      - name: 읽기 전용 요청 보내기
+        run: |
+          URL=$(grep -oE "https://[a-z0-9]+\.supabase\.co" assets/live.js | head -n1)
+          KEY=$(grep -oE "sb_publishable_[A-Za-z0-9_-]+" assets/live.js | head -n1)
+          test -n "$URL" && test -n "$KEY"
+          code=000
+          for i in 1 2 3; do
+            code=$(curl -s -o /dev/null -w '%{http_code}' --max-time 20 "$URL/rest/v1/invest_rooms?select=id&limit=1" -H "apikey: $KEY")
+            echo "방 목록 읽기: HTTP $code"
+            [ "$code" = "200" ] && break
+            sleep 30
+          done
+          curl -s -o /dev/null -w 'ETF·채권 기능 확인: HTTP %{http_code}\n' --max-time 20 -X POST "$URL/rest/v1/rpc/kitc_features" -H "apikey: $KEY" -H 'Content-Type: application/json' -d '{}' || true
+          if [ "$code" != "200" ]; then echo "::error::서버가 응답하지 않아요. Supabase 대시보드에서 프로젝트가 잠들었는지(Paused) 확인하고 Restore를 눌러 주세요."; exit 1; fi
+      - name: 예약 실행이 꺼지지 않게 다시 켜 두기
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh api -X PUT "repos/${{ github.repository }}/actions/workflows/keepalive.yml/enable" || true
