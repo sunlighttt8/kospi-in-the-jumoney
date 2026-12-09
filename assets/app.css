@@ -111,6 +111,7 @@ h2{font-size:21px} h3{font-size:17px}
 .topbar .in{max-width:1520px;margin:0 auto;padding:8px var(--pad);display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:var(--topbar-h)}
 .topbar.narrow .in{max-width:540px}
 .wordmark{display:inline-flex;align-items:center;gap:10px;color:inherit;background:none;border:0;cursor:pointer;min-width:0;text-align:left;padding:4px 6px 4px 0;border-radius:12px}
+button.wordmark:hover,.hero-home:hover{background:var(--paper-2)}
 .wordmark .wm-text{display:flex;flex-direction:column;line-height:1.25;min-width:0}
 .wordmark b{font-size:16.5px;font-weight:600;letter-spacing:-.03em;white-space:nowrap;color:var(--ink)}
 .wordmark small{font-size:12.5px;color:var(--ink-3);font-weight:400;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -241,7 +242,8 @@ body:has(.actionbar.compact) #toasts{bottom:calc(100px + env(safe-area-inset-bot
 /* ---------- 첫 화면 ---------- */
 .landing{max-width:1180px;margin:0 auto;padding:36px var(--pad) 64px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.04fr);gap:56px;align-items:start}
 .hero{display:flex;flex-direction:column;align-items:flex-start;gap:10px}
-.hero .kanga{width:128px;height:auto;margin-left:-6px}
+.hero-home{display:block;margin-left:-6px;padding:0;border:0;border-radius:12px;background:none;cursor:pointer}
+.hero .kanga{width:128px;height:auto}
 .hero h1{font-size:clamp(34px,4.8vw,52px);line-height:1.22;letter-spacing:-.045em;font-weight:600}
 .join-card{position:relative;background:var(--card);border-radius:24px;padding:22px 20px 20px;margin-top:32px;box-shadow:var(--card-sh)}
 .join-card .row{gap:8px}
@@ -1034,6 +1036,16 @@ body.host .topbar .in{padding:8px 32px}
 }
 
 /* ---------- 반응형 ---------- */
+@media (min-width:981px){
+  .hero-board{width:calc(100% + clamp(0px,(100vw - 1180px)/2 - 12px,180px));padding:clamp(24px,2.35vw,36px)}
+  .hb-idx b{font-size:clamp(34px,3.3vw,48px)}
+  .hb-chart{height:clamp(156px,16vw,240px)}
+  .hb-grid{gap:clamp(8px,1vw,14px)}
+  .hb-tile{padding:clamp(12px,1.2vw,18px) clamp(13px,1.3vw,20px)}
+  .hb-tile .nm{font-size:clamp(14px,1.15vw,16px)}
+  .hb-q .px{font-size:clamp(15px,1.3vw,18px)}
+  .hb-q .pc{font-size:clamp(12.5px,1vw,14px)}
+}
 @media (max-width:1200px){
   .h-grid{grid-template-columns:minmax(0,1fr) 340px}
   .board-grid{grid-template-columns:repeat(4,minmax(0,1fr))}

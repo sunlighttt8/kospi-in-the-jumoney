@@ -125,9 +125,7 @@ async function copyText(text, okMsg) {
 function topbar(right, opt = {}) {
   const title = opt.title || '코스피 인더 주머니';
   return `<header class="topbar ${opt.narrow ? 'narrow' : ''}"><div class="in">
-    ${opt.home === 'noop'
-    ? `<span class="wordmark">${BRAND.mark(opt.markSize || 32)}<span class="wm-text"><b>${esc(title)}</b>${opt.sub ? `<small>${esc(opt.sub)}</small>` : ''}</span></span>`
-    : `<button class="wordmark" data-act="${opt.home || 'home'}">${BRAND.mark(opt.markSize || 32)}<span class="wm-text"><b>${esc(title)}</b>${opt.sub ? `<small>${esc(opt.sub)}</small>` : ''}</span><span class="sr-only">, ${esc(opt.homeLabel || '처음 화면으로')}</span></button>`}
+    <button type="button" class="wordmark" data-act="home" title="처음 화면으로">${BRAND.mark(opt.markSize || 32)}<span class="wm-text"><b>${esc(title)}</b>${opt.sub ? `<small>${esc(opt.sub)}</small>` : ''}</span><span class="sr-only">, 처음 화면으로</span></button>
     <div class="tb-right">${right || ''}</div></div></header>`;
 }
 const soundBtn = () => `<button class="icon-btn" data-act="toggleSound" aria-label="효과음 ${SOUND.enabled() ? '끄기' : '켜기'}" title="효과음">${SOUND.enabled() ? BRAND.ICON.soundOn(19) : BRAND.ICON.soundOff(19)}</button>`;

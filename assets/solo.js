@@ -17,7 +17,7 @@ function renderSoloSetup(app) {
   const saved = LS.get(SOLO_KEY);
   document.body.classList.remove('paper-bg');
   const cards = LEVEL_ORDER.map(code => { const L = LEVELS[code]; return `<button class="lcard compact ${S.setupLevel === code ? 'on' : ''}" data-act="soloLevel" data-arg="${code}" aria-pressed="${S.setupLevel === code}"><div class="lt"><b>${L.label}</b><span class="chk">${BRAND.ICON.check(16)}</span></div></button>`; }).join('');
-  app.innerHTML = topbar('', { narrow: true, home: 'home' }) + `<main class="page free">
+  app.innerHTML = topbar('', { narrow: true }) + `<main class="page free">
     <div class="form-head"><h1>혼자 연습</h1></div>
     ${saved && saved.room && saved.room.stage !== 'final' ? `<button class="resume-card" style="margin:0 0 16px" data-act="soloResume"><span class="ic">${BRAND.ICON.play(20)}</span><span><b>하던 게임</b><span>${esc((LEVELS[saved.level] || LEVELS.H).label)} · ${saved.room.round}라운드</span></span><span class="go">이어하기</span></button>` : ''}
     <label class="lbl">난이도</label><div class="level-pick">${cards}</div>

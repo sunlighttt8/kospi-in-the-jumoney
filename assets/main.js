@@ -37,9 +37,12 @@ function renderLanding(app) {
   const resume = (ss ? `<button class="resume-card" data-act="resumeStu"><span class="ic">${BRAND.ICON.play(20)}</span><span><b>${esc(ss.name)}</b><span class="num">${esc(fmtCode(ss.roomCode))}</span></span><span class="go">이어하기</span></button>` : '')
     + (hs ? `<button class="resume-card" data-act="resumeHost"><span class="ic">${BRAND.ICON.teacher(20)}</span><span><b>진행 중인 수업</b><span class="num">${channelOf(hs.roomId) ? '채널 ' + channelOf(hs.roomId) + ' · ' : ''}${esc(fmtCode(hs.roomCode))} · ${esc((LEVELS[hs.level] || LEVELS.H).label)}</span></span><span class="go">돌아가기</span></button>` : '');
   const tiles = ['tech', 'elec', 'hwa', 'pharm', 'car', 'net'].map(k => `<div class="hb-tile" id="hb-${k}">${logo(k, 36)}<div class="grow" style="min-width:0"><div class="nm">${coOf(k).name}</div><div class="hb-q"><span class="px num" id="hbp-${k}"></span><span class="pc num" id="hbc-${k}"></span></div></div></div>`).join('');
-  app.innerHTML = topbar('', { home: 'noop' }) + `<main class="landing">
+  app.innerHTML = topbar('') + `<main class="landing">
     <section class="copy">
-      <div class="hero">${BRAND.kangaroo('wave', 128, '주머니에 동전을 담은 캥거루 마스코트')}<h1>경제 뉴스로 배우는<br>모의투자</h1></div>
+      <div class="hero">
+        <button type="button" class="hero-home" data-act="home" aria-label="처음 화면으로" title="처음 화면으로">${BRAND.kangaroo('wave', 128)}</button>
+        <h1>경제 뉴스로 배우는<br>모의투자</h1>
+      </div>
       ${resume}
       <div class="join-card">
         <label class="lbl" for="landCode">입장 코드 6자리</label>
@@ -75,7 +78,7 @@ function startHero() {
     const cv = $('hbChart'); if (!cv) return;
     const N = sc.g.MK.POST_DAYS, el = Math.max(0, now - sc.t0), t = Math.min(N, el / DAY);
     if (reduceMotion() && t < N) sc.t0 = now - N * DAY;
-    const iv = CHARTS.lineFrame(cv, sc.idx, t, { h: 120, base: sc.idx[0] }).value;
+    const iv = CHARTS.lineFrame(cv, sc.idx, t, { base: sc.idx[0] }).value;
     const i0 = sc.idx[0];
     $('hbIdx').textContent = iv.toFixed(2); const c = $('hbIdxC'); c.textContent = `${apct((iv / i0 - 1) * 100)}`; c.className = 'd num ' + cls(iv - i0);
     const di = Math.min(N - 1, Math.floor(t)), d = sc.g.MK.dates(sc.r).post[di];
@@ -170,10 +173,24 @@ async function importHostKey(code, key, ch) {
 
 /* ---------- 공통 동작 ---------- */
 ACT.noop = () => {};
-ACT.home = async () => {
-  if (S.mode === 'live' && S.role) { if (S.role === 'host') return ACT.hostLeave(); return ACT.studentLeave(); }
-  if (S.mode === 'demo') { clearInterval(demoTimer); }
-  stopPolling(); closeOverlay(true); Object.assign(S, { role: null, mode: null, room: null }); location.hash = '#/'; render();
+function showHome() {
+  if (S.mode === 'demo') clearInterval(demoTimer);
+  stopPolling();
+  closeOverlay(true);
+  Object.assign(S, { role: null, mode: null, room: null });
+  location.hash = '#/';
+  render();
+}
+ACT.home = () => {
+  if (S.busy || (S.mode === 'solo' && soloOpening)) return;
+  if (!S.role && !S.mode) {
+    if (location.hash !== '#/') location.hash = '#/';
+    window.scrollTo(0, 0);
+    return;
+  }
+  if (S.role === 'host' && (S.mode === 'live' || S.mode === 'demo')) return ACT.hostLeave('home');
+  if (S.role === 'student' && S.mode === 'live') return ACT.studentLeave();
+  showHome();
 };
 ACT.toggleSound = (arg, el) => {
   SOUND.toggle();

@@ -68,7 +68,7 @@ function renderHostSetup(app) {
       <p class="cur">${esc(L.curriculum)}</p>
       <ul>${L.focus.map(f => `<li>${esc(f)}</li>`).join('')}</ul>
       <dl class="lstat"><div><dt>라운드</dt><dd>${fmtMin(L.timer)}</dd></div><div><dt>기사</dt><dd>${Object.values(L.NEWS).reduce((s, n) => s + n.items.length, 0)}</dd></div><div><dt>속보</dt><dd>${nb}</dd></div><div><dt>돌발</dt><dd>${ns}</dd></div></dl></button>`; }).join('');
-  app.innerHTML = topbar(`${soundBtn()}`, { sub: '진행자 · 새 게임', home: 'hostDash', homeLabel: '내 게임' }) + `<main class="stage">
+  app.innerHTML = topbar(`${soundBtn()}`, { sub: '진행자 · 새 게임' }) + `<main class="stage">
     <div class="rhead"><div><h1>새 게임</h1></div></div>
     <div class="level-cards">${cards}</div>
     <div class="mt-m">${productsOption(true)}</div>
@@ -108,11 +108,17 @@ function resumeHost(s) {
   SOUND.setRole('host'); applyTheme('host');
   saveHost(); location.hash = '#/host'; lastSig = ''; lastHostSig = ''; startPolling(); render();
 }
-ACT.hostLeave = async () => {
+ACT.hostLeave = async target => {
+  if (S.busy) return;
   closeOverlay(true);
-  if (S.mode === 'demo') { const ok = await ask('미리 보기를 끝낼까요?', ''); if (!ok) return; clearInterval(demoTimer); stopPolling(); S.role = null; S.mode = null; S.room = null; location.hash = '#/'; return render(); }
-  const ok = await ask('내 게임 목록으로 갈까요?', '방은 그대로 남아요. 목록에서 [이어서 진행]으로 돌아올 수 있어요.');
-  if (!ok) return;
+  if (S.mode === 'demo') {
+    if (await ask('미리 보기를 끝낼까요?', '')) showHome();
+    return;
+  }
+  const toHome = target === 'home';
+  const ok = await ask(toHome ? '처음 화면으로 갈까요?' : '내 게임 목록으로 갈까요?', '방은 그대로 남아요. 내 게임 목록에서 [이어서 진행]으로 돌아올 수 있어요.');
+  if (!ok || S.busy) return;
+  if (toHome) return showHome();
   ACT.hostDash();
 };
 
@@ -304,7 +310,7 @@ function renderHost(app) {
   const ch = channelOf(S.roomId);
   const pageName = !R ? '다시 연결하는 중' : R.stage === 'lobby' ? '입장 대기실' : R.stage === 'round' ? `${R.round}라운드 진행` : R.stage === 'closing' ? `${R.round}라운드 장 마감` : R.stage === 'reveal' ? `${R.round}라운드 결과` : '최종 순위';
   const h1 = /<h1[\s>]/.test(body) ? '' : `<h1 class="sr-only">${pageName}</h1>`;
-  app.innerHTML = topbar(right, { home: 'hostLeave', homeLabel: '내 게임', sub: (S.mode === 'demo' ? '미리 보기 · ' : ch ? `채널 ${ch} · ` : '') + LV.label }) + `<main class="stage">${h1}${body}</main>`;
+  app.innerHTML = topbar(right, { sub: (S.mode === 'demo' ? '미리 보기 · ' : ch ? `채널 ${ch} · ` : '') + LV.label }) + `<main class="stage">${h1}${body}</main>`;
   afterHostRender();
 }
 function afterHostRender() {

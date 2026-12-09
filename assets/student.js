@@ -158,7 +158,7 @@ function renderStudent(app) {
   // 화면마다 제목(h1) 하나: 화면에 큰 제목이 없으면 화면 읽기 프로그램용 제목을 넣어요
   const pageName = !R ? '연결하는 중' : R.stage === 'lobby' ? '대기실' : R.stage === 'round' ? `${R.round}라운드` : R.stage === 'closing' ? `${R.round}라운드 장 마감` : R.stage === 'reveal' ? `${R.round}라운드 결과` : '최종 결과';
   const h1 = /<h1[\s>]/.test(body) ? '' : `<h1 class="sr-only">${pageName}</h1>`;
-  app.innerHTML = topbar(right, { narrow: true, home: 'noop', title: head.title, sub: head.sub, markSize: 30 }) + `<main class="page ${bar ? '' : 'free'}">${h1}${body}${leave}</main>` + (bar ? orderBar() : '');
+  app.innerHTML = topbar(right, { narrow: true, title: head.title, sub: head.sub, markSize: 30 }) + `<main class="page ${bar ? '' : 'free'}">${h1}${body}${leave}</main>` + (bar ? orderBar() : '');
   afterStudentRender();
 }
 function afterStudentRender() {
